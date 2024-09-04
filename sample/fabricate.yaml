@@ -1,0 +1,11 @@
+image: archlinux
+node: localhost
+repositories:
+- https://git.sr.ht/~klahr/fabricate
+packages:
+- clang
+steps:
+- name: Start
+  run: echo "Start"
+- name: Done
+  run: echo "Done"
