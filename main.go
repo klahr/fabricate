@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
@@ -37,7 +38,7 @@ func onBuild(m Model) error {
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
-	}, nil, nil, nil, m.Image+".RANDOM") // TODO: Generate random name.
+	}, nil, nil, nil, m.Image+".RANDOM9") // TODO: Generate random name.
 	if err != nil {
 		return err
 	}
@@ -48,11 +49,23 @@ func onBuild(m Model) error {
 
 	commands := [][]string{
 		{"pacman", "-Syu", "--noconfirm"},
-		{"pacman", "-S", "git", "--noconfirm"},
+		{"pacman", "-S", "--noconfirm", "git", "make", "gcc"},
+	}
+
+	if len(m.Packages) > 0 {
+		command := []string{"pacman", "-S", "--noconfirm"}
+		command = append(command, m.Packages...)
+		commands = append(commands, command)
 	}
 
 	for _, r := range m.Repositories {
 		commands = append(commands, []string{"git", "clone", r})
+	}
+
+	for _, s := range m.Steps {
+		lines := strings.Split(s, "\n")
+		l := strings.Join(lines, " && ")
+		commands = append(commands, []string{"/bin/bash", "-xc", l})
 	}
 
 	for _, cmd := range commands {
@@ -60,6 +73,8 @@ func onBuild(m Model) error {
 			Cmd:          cmd,
 			AttachStdout: true,
 			AttachStderr: true,
+			Tty:          true,
+			WorkingDir:   "/workspace",
 		}
 
 		execID, err := cli.ContainerExecCreate(ctx, resp.ID, execConfig)
@@ -76,9 +91,18 @@ func onBuild(m Model) error {
 		if _, err := stdcopy.StdCopy(os.Stdout, os.Stderr, execResp.Reader); err != nil {
 			return err
 		}
+
+		inspectResp, err := cli.ContainerExecInspect(ctx, execID.ID)
+		if err != nil {
+			return err
+		}
+
+		if inspectResp.ExitCode != 0 {
+			return fmt.Errorf("command failed with exit code %d: %s", inspectResp.ExitCode, strings.Join(cmd, " "))
+		}
 	}
 
-	timeout := 10
+	timeout := 2
 	if err := cli.ContainerStop(ctx, resp.ID, container.StopOptions{
 		Timeout: &timeout}); err != nil {
 		return err
@@ -87,8 +111,6 @@ func onBuild(m Model) error {
 	if err := cli.ContainerRemove(ctx, resp.ID, container.RemoveOptions{}); err != nil {
 		return err
 	}
-
-	fmt.Println("Container stopped and removed successfully")
 
 	return nil
 }
@@ -120,10 +142,13 @@ func main() {
 					panic(err)
 				}
 				if err := onBuild(m); err != nil {
-					panic(err)
+					fmt.Println("err: ", err.Error())
+					fmt.Println("FAILED")
+					os.Exit(1)
+				} else {
+					fmt.Println("SUCCESS")
 				}
 			}
 		}
 	}
-
 }

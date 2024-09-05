@@ -1,11 +1,16 @@
 image: archlinux
 node: localhost
 repositories:
-- https://git.sr.ht/~klahr/fabricate
+- https://git.sr.ht/~klahr/nova-r8
 packages:
 - clang
+- cmake
+- jansson
+- openal
+- sdl2
 steps:
-- name: Start
-  run: echo "Start"
-- name: Done
-  run: echo "Done"
+  Build: |
+    mkdir -p nova-r8/build
+    cd nova-r8/build
+    cmake ..
+    make -j8
