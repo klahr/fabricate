@@ -1,9 +1,14 @@
 package main
 
 type Hook struct {
-	When string `yaml:"string"`
+	When string `yaml:"when"`
 	Run  string `yaml:"run"`
 	Url  string `yaml:"url"`
+}
+
+type Mount struct {
+	Source string `yaml:"source"`
+	Target string `yaml:"target"`
 }
 
 type Item struct {
@@ -23,4 +28,5 @@ type Model struct {
 	Pipeline       map[string]string `yaml:"pipeline"`
 	PostBuildHooks []Hook            `yaml:"post-build-hooks"`
 	Artifacts      Artifacts         `yaml:"artifacts"`
+	Mounts         []Mount           `yaml:"mounts"`
 }

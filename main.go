@@ -108,7 +108,7 @@ func getPackageManagerUpdateCommand(pm string) ([]string, error) {
 func getPackageManagerInstallCommand(pm string, packages []string) ([]string, error) {
 	switch pm {
 	case "apt":
-		return append([]string{"apt-get", "install"}, packages...), nil
+		return append([]string{"apt-get", "install", "-y"}, packages...), nil
 	case "apk":
 		return append([]string{"apk", "add"}, packages...), nil
 	case "pacman":
@@ -154,20 +154,31 @@ func onBuild(m Model) error {
 		}
 	}
 
+	var mounts []mount.Mount
+	for _, m := range m.Mounts {
+		if s, err := filepath.Abs(m.Source); err != nil {
+			return err
+		} else {
+			mounts = append(mounts, mount.Mount{
+				Type:   mount.TypeBind,
+				Source: s,
+				Target: m.Target,
+			})
+		}
+	}
+
 	resp, err := cli.ContainerCreate(ctx, &container.Config{
 		Image:      m.Image,
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
 	}, &container.HostConfig{
-		Mounts: []mount.Mount{
-			{
-				Type:   mount.TypeBind,
-				Source: outputDirectory,
-				Target: "/output-directory",
-			},
-		},
-	}, nil, nil, fmt.Sprintf("fabricate.%s.%s", m.Image, uuid.Generate().String()))
+		Mounts: append(mounts, mount.Mount{
+			Type:   mount.TypeBind,
+			Source: outputDirectory,
+			Target: "/output-directory",
+		}),
+	}, nil, nil, fmt.Sprintf("fabricate.%s", uuid.Generate().String()))
 	if err != nil {
 		return err
 	}
