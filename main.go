@@ -6,10 +6,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 
+	"github.com/docker/distribution/uuid"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
 	"gopkg.in/yaml.v3"
@@ -33,12 +37,25 @@ func onBuild(m Model) error {
 	}
 	io.Copy(os.Stdout, reader)
 
+	var outputDirectory string
+	if outputDirectory, err = filepath.Abs(m.Artifacts.OutputDirectory); err != nil {
+		return err
+	}
+
 	resp, err := cli.ContainerCreate(ctx, &container.Config{
 		Image:      m.Image,
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
-	}, nil, nil, nil, m.Image+".RANDOM9") // TODO: Generate random name.
+	}, &container.HostConfig{
+		Mounts: []mount.Mount{
+			{
+				Type:   mount.TypeBind,
+				Source: outputDirectory,
+				Target: "/output-directory",
+			},
+		},
+	}, nil, nil, fmt.Sprintf("fabricate.%s.%s", m.Image, uuid.Generate().String()))
 	if err != nil {
 		return err
 	}
@@ -64,8 +81,22 @@ func onBuild(m Model) error {
 
 	for _, s := range m.Steps {
 		lines := strings.Split(s, "\n")
-		l := strings.Join(lines, " && ")
+		var trimmed []string
+		for _, l := range lines {
+			if strings.TrimSpace(l) != "" {
+				trimmed = append(trimmed, l)
+			}
+		}
+		l := strings.Join(trimmed, " && ")
 		commands = append(commands, []string{"/bin/bash", "-xc", l})
+	}
+
+	uid := strconv.Itoa(os.Getuid())
+	gid := strconv.Itoa(os.Getgid())
+	for _, a := range m.Artifacts.Items {
+		targetDirectory := filepath.Join("/output-directory", a.TargetDirectory)
+		targetFile := filepath.Join(targetDirectory, filepath.Base(a.Source))
+		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -f %s %s && chown %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
 	}
 
 	for _, cmd := range commands {

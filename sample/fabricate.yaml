@@ -14,3 +14,8 @@ steps:
     cd nova-r8/build
     cmake ..
     make -j8
+artifacts:
+  output-directory: ./build
+  items:
+    - source: nova-r8/lib/libnova-r8.so
+      target-directory: .

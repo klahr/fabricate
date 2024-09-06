@@ -3,6 +3,7 @@ module git.sr.ht/~klahr/fabricate
 go 1.23.0
 
 require (
+	github.com/docker/distribution v2.8.3+incompatible
 	github.com/docker/docker v27.2.0+incompatible
 	gopkg.in/yaml.v3 v3.0.1
 )
