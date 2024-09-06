@@ -35,6 +35,14 @@ Specifies the Docker image to use for the build.
 image: archlinux
 ```
 
+### `mounts`
+Mount file or folders in container environment.
+```yaml
+mounts:
+- source: file.json
+  target: /root/file.json
+```
+
 ### `packages`
 Defines a list of software packages to be installed in the container environment. 
 ```yaml
