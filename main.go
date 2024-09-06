@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"unicode"
 
+	"git.sr.ht/~klahr/fabricate/fabricate"
 	"github.com/docker/distribution/uuid"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
@@ -23,109 +22,6 @@ import (
 
 func onVersion() {
 	print("0.0.0")
-}
-
-func cleanUpString(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsPrint(r) {
-			return r
-		}
-		return -1
-	}, strings.TrimSpace(s))
-}
-
-func getPackageManager(ctx *context.Context, containerId string, cli *client.Client) (string, error) {
-	packageManagerCmd := []string{
-		"/bin/sh", "-c", `
-		if [ -f /etc/os-release ]; then 
-			. /etc/os-release;
-			case "$ID" in
-				ubuntu|debian) echo "apt";;
-				fedora) echo "dnf";;
-				centos|rhel) echo "yum";;
-				arch) echo "pacman";;
-				alpine) echo "apk";;
-				void) echo "xbps";;
-				suse|opensuse) echo "zypper";;
-				gentoo) echo "emerge";;
-				*) echo "unknown";;
-			esac
-		else
-			echo "unknown";
-		fi
-	`,
-	}
-
-	execConfig := container.ExecOptions{
-		Cmd:          packageManagerCmd,
-		AttachStdout: true,
-		AttachStderr: true,
-	}
-
-	execID, err := cli.ContainerExecCreate(*ctx, containerId, execConfig)
-	if err != nil {
-		return "", err
-	}
-
-	execResp, err := cli.ContainerExecAttach(*ctx, execID.ID, container.ExecStartOptions{})
-	if err != nil {
-		return "", err
-	}
-	defer execResp.Close()
-
-	buf := new(strings.Builder)
-	if _, err := io.Copy(buf, execResp.Reader); err != nil {
-		return "", err
-	}
-
-	packageManager := path.Base(cleanUpString(buf.String()))
-	return packageManager, nil
-}
-
-func getPackageManagerUpdateCommand(pm string) ([]string, error) {
-	switch pm {
-	case "apt":
-		return []string{"apt-get", "update"}, nil
-	case "apk":
-		return []string{"apk", "update"}, nil
-	case "pacman":
-		return []string{"pacman", "-Syu", "--noconfirm"}, nil
-	case "yum":
-		return []string{"yum", "update", "-y"}, nil
-	case "dnf":
-		return []string{"dnf", "update", "-y"}, nil
-	case "zypper":
-		return []string{"zypper", "refresh"}, nil
-	case "emerge":
-		return []string{"emerge", "--sync"}, nil
-	case "xbps":
-		return []string{"xbps-install", "-Syu"}, nil
-	default:
-		return nil, fmt.Errorf("unsupported package manager: %s", pm)
-	}
-}
-
-func getPackageManagerInstallCommand(pm string, packages []string) ([]string, error) {
-	switch pm {
-	case "apt":
-		return append([]string{"apt-get", "install", "-y"}, packages...), nil
-	case "apk":
-		return append([]string{"apk", "add"}, packages...), nil
-	case "pacman":
-		return append([]string{"pacman", "-S", "--noconfirm"}, packages...), nil
-	case "yum":
-		return append([]string{"yum", "install", "-y"}, packages...), nil
-	case "dnf":
-		return append([]string{"dnf", "install", "-y"}, packages...), nil
-	case "zypper":
-		return append([]string{"zypper", "install", "-y"}, packages...), nil
-	case "emerge":
-		return append([]string{"emerge"}, packages...), nil
-	case "xbps":
-		return append([]string{"xbps-install", "Sy"}, packages...), nil
-	default:
-		return nil, fmt.Errorf("unsupported package manager: %s", pm)
-	}
 }
 
 func onBuild(m Model) error {
@@ -188,16 +84,16 @@ func onBuild(m Model) error {
 	}
 
 	var commands [][]string
-	if packageManager, err := getPackageManager(&ctx, resp.ID, cli); err != nil {
+	if packageManager, err := fabricate.GetPackageManager(&ctx, resp.ID, cli); err != nil {
 		return err
 	} else {
-		if command, err := getPackageManagerUpdateCommand(packageManager); err != nil {
+		if command, err := fabricate.GetPackageManagerUpdateCommand(packageManager); err != nil {
 			return err
 		} else {
 			commands = append(commands, command)
 		}
 		defaultPackages := []string{"git", "make", "gcc"}
-		if command, err := getPackageManagerInstallCommand(packageManager, append(m.Packages, defaultPackages...)); err != nil {
+		if command, err := fabricate.GetPackageManagerInstallCommand(packageManager, append(m.Packages, defaultPackages...)); err != nil {
 			return err
 		} else {
 			commands = append(commands, command)
@@ -283,8 +179,6 @@ func onBuild(m Model) error {
 }
 
 func main() {
-	var verbose bool
-	flag.BoolVar(&verbose, "verbose", false, "Verbose")
 	flag.Parse()
 
 	args := flag.Args()
@@ -298,7 +192,6 @@ func main() {
 				fabricateFiles = append(fabricateFiles, "fabricate.yaml")
 			}
 			for _, ff := range fabricateFiles {
-				fmt.Printf("build: %s", ff)
 				content, err := os.ReadFile(ff)
 				if err != nil {
 					panic(err)
