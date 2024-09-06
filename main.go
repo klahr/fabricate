@@ -24,7 +24,7 @@ func onVersion() {
 	print("0.0.0")
 }
 
-func onBuild(m Model) error {
+func onBuild(m *fabricate.Model) error {
 	ctx := context.Background()
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
@@ -197,11 +197,11 @@ func main() {
 					panic(err)
 				}
 
-				var m Model
+				var m fabricate.Model
 				if err := yaml.Unmarshal([]byte(content), &m); err != nil {
 					panic(err)
 				}
-				if err := onBuild(m); err != nil {
+				if err := onBuild(&m); err != nil {
 					fmt.Println("err: ", err.Error())
 					fmt.Println("FAILED")
 					os.Exit(1)

@@ -1,4 +1,4 @@
-package main
+package fabricate
 
 type Hook struct {
 	When string `yaml:"when"`
