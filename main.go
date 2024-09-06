@@ -42,6 +42,13 @@ func onBuild(m Model) error {
 		return err
 	}
 
+	if _, err := os.Stat(outputDirectory); os.IsNotExist(err) {
+		err := os.MkdirAll(outputDirectory, os.ModePerm)
+		if err != nil {
+			return err
+		}
+	}
+
 	resp, err := cli.ContainerCreate(ctx, &container.Config{
 		Image:      m.Image,
 		Cmd:        []string{"/bin/sh"},
@@ -79,7 +86,7 @@ func onBuild(m Model) error {
 		commands = append(commands, []string{"git", "clone", r})
 	}
 
-	for _, s := range m.Steps {
+	for _, s := range m.Pipeline {
 		lines := strings.Split(s, "\n")
 		var trimmed []string
 		for _, l := range lines {
@@ -94,9 +101,16 @@ func onBuild(m Model) error {
 	uid := strconv.Itoa(os.Getuid())
 	gid := strconv.Itoa(os.Getgid())
 	for _, a := range m.Artifacts.Items {
+		hostTargetDirectory := filepath.Join(outputDirectory, a.TargetDirectory)
+		if _, err := os.Stat(hostTargetDirectory); os.IsNotExist(err) {
+			err := os.MkdirAll(hostTargetDirectory, os.ModePerm)
+			if err != nil {
+				return err
+			}
+		}
 		targetDirectory := filepath.Join("/output-directory", a.TargetDirectory)
 		targetFile := filepath.Join(targetDirectory, filepath.Base(a.Source))
-		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -f %s %s && chown %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
+		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -rf %s %s && chown -R %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
 	}
 
 	for _, cmd := range commands {

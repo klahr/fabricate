@@ -1,5 +1,4 @@
 image: archlinux
-node: localhost
 repositories:
 - https://git.sr.ht/~klahr/nova-r8
 packages:
@@ -8,14 +7,14 @@ packages:
 - jansson
 - openal
 - sdl2
-steps:
+pipeline:
   Build: |
     mkdir -p nova-r8/build
     cd nova-r8/build
     cmake ..
     make -j8
 artifacts:
-  output-directory: ./build
+  output-directory: build
   items:
     - source: nova-r8/lib/libnova-r8.so
-      target-directory: .
+      target-directory: lib

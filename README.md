@@ -2,11 +2,67 @@
 
 ## Table of Contents
 - [Description](#description)
+- [Usage](#usage)
+- [Configuration](#configuration)
 - [License](#license)
 - [Maintainers](#maintainers)
 
 ## Description
 WIP: Build system.
+
+## Usage
+```bash
+$ fabricate build ./fabricate.yaml
+```
+
+## Configuration
+
+### `artifacts`
+Copies specified artifacts to the defined `output-directory`. The `target-directory` is optional and will be relative to the `output-directory`. The `source` can also refer to a directory.
+```yaml
+artifacts:
+  output-directory: build
+  items:
+    - source: repo-a/lib/liba.so
+      target-directory: lib
+    - source: repo-b/bin/b
+      target-directory: bin
+```
+
+### `image`
+Specifies the Docker image to use for the build.
+```yaml
+image: archlinux
+```
+
+### `packages`
+Defines a list of software packages to be installed in the container environment. 
+```yaml
+packages:
+- clang
+- cmake
+```
+
+### `pipeline`
+Specifies the sequence of steps executed during the build process. Each step in the pipeline represents a phase of the build, from initialization to compilation. This allows for a structured approach to building software, ensuring tasks are performed in the correct order. For example, you can include steps for setting up the environment, configuring the build, and compiling the code.
+```yaml
+pipeline:
+  init: |
+    echo "Starting build"
+  build: |
+    mkdir build
+    cd build
+    cmake ..
+    make -j8
+```
+
+### `repositories`
+Specifies a list of Git repositories to be cloned as part of the build process. These repositories can contain source code, dependencies, or other resources required for the build.
+```yaml
+repositories:
+- https://git.sr.ht/~user/repo-a
+- https://git.sr.ht/~user/repo-b
+```
 
 ## License
 This project is licensed under the terms of the [GNU General Public License v2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html).

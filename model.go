@@ -18,10 +18,9 @@ type Artifacts struct {
 
 type Model struct {
 	Image          string            `yaml:"image"`
-	Node           string            `yaml:"node"`
 	Repositories   []string          `yaml:"repositories"`
 	Packages       []string          `yaml:"packages"`
-	Steps          map[string]string `yaml:"steps"`
+	Pipeline       map[string]string `yaml:"pipeline"`
 	PostBuildHooks []Hook            `yaml:"post-build-hooks"`
 	Artifacts      Artifacts         `yaml:"artifacts"`
 }
