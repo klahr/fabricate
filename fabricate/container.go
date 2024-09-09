@@ -1,0 +1,193 @@
+package fabricate
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/docker/distribution/uuid"
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
+	"github.com/docker/docker/api/types/mount"
+	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
+)
+
+type Container struct {
+	ctx             context.Context
+	cli             *client.Client
+	m               *Model
+	outputDirectory string
+	resp            container.CreateResponse
+}
+
+func (c *Container) Create(m *Model) error {
+	c.ctx = context.Background()
+	c.m = m
+	var err error
+	if c.cli, err = client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation()); err != nil {
+		return err
+	}
+
+	reader, err := c.cli.ImagePull(c.ctx, m.Image, image.PullOptions{})
+	if err != nil {
+		return err
+	}
+	io.Copy(os.Stdout, reader)
+
+	if c.outputDirectory, err = filepath.Abs(m.Artifacts.OutputDirectory); err != nil {
+		return err
+	}
+
+	if _, err := os.Stat(c.outputDirectory); os.IsNotExist(err) {
+		err := os.MkdirAll(c.outputDirectory, os.ModePerm)
+		if err != nil {
+			return err
+		}
+	}
+
+	var mounts []mount.Mount
+	for _, m := range m.Mounts {
+		if s, err := filepath.Abs(m.Source); err != nil {
+			return err
+		} else {
+			mounts = append(mounts, mount.Mount{
+				Type:   mount.TypeBind,
+				Source: s,
+				Target: m.Target,
+			})
+		}
+	}
+
+	var env []string
+	for k, v := range m.Env {
+		env = append(env, fmt.Sprintf("%s=%s", k, v))
+	}
+
+	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
+		Image:      m.Image,
+		Cmd:        []string{"/bin/sh"},
+		Tty:        true,
+		WorkingDir: "/workspace",
+		Env:        env,
+	}, &container.HostConfig{
+		Mounts: append(mounts, mount.Mount{
+			Type:   mount.TypeBind,
+			Source: c.outputDirectory,
+			Target: "/output-directory",
+		}),
+	}, nil, nil, fmt.Sprintf("fabricate.%s", uuid.Generate().String()))
+	if err != nil {
+		return err
+	}
+
+	if err := c.cli.ContainerStart(c.ctx, c.resp.ID, container.StartOptions{}); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *Container) Exec(ignoreDefaultPackages bool) error {
+	var commands [][]string
+	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
+		return err
+	} else {
+		if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
+			return err
+		} else {
+			commands = append(commands, command)
+		}
+		if !ignoreDefaultPackages {
+			defaultPackages := GetPackageManagerDefaultPackages(packageManager)
+			if command, err := GetPackageManagerInstallCommand(packageManager, append(c.m.Packages, defaultPackages...)); err != nil {
+				return err
+			} else {
+				commands = append(commands, command)
+			}
+		}
+	}
+
+	for _, r := range c.m.Repositories {
+		commands = append(commands, []string{"git", "clone", r})
+	}
+
+	for _, s := range c.m.Pipeline {
+		lines := strings.Split(s, "\n")
+		var trimmed []string
+		for _, l := range lines {
+			if strings.TrimSpace(l) != "" {
+				trimmed = append(trimmed, l)
+			}
+		}
+		l := strings.Join(trimmed, " && ")
+		commands = append(commands, []string{"/bin/bash", "-xc", l})
+	}
+
+	uid := strconv.Itoa(os.Getuid())
+	gid := strconv.Itoa(os.Getgid())
+	for _, a := range c.m.Artifacts.Items {
+		hostTargetDirectory := filepath.Join(c.outputDirectory, a.TargetDirectory)
+		if _, err := os.Stat(hostTargetDirectory); os.IsNotExist(err) {
+			err := os.MkdirAll(hostTargetDirectory, os.ModePerm)
+			if err != nil {
+				return err
+			}
+		}
+		targetDirectory := filepath.Join("/output-directory", a.TargetDirectory)
+		targetFile := filepath.Join(targetDirectory, filepath.Base(a.Source))
+		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -rf %s %s && chown -R %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
+	}
+
+	for _, cmd := range commands {
+		execConfig := container.ExecOptions{
+			Cmd:          cmd,
+			AttachStdout: true,
+			AttachStderr: true,
+			Tty:          true,
+			WorkingDir:   "/workspace",
+		}
+
+		execID, err := c.cli.ContainerExecCreate(c.ctx, c.resp.ID, execConfig)
+		if err != nil {
+			return err
+		}
+
+		execResp, err := c.cli.ContainerExecAttach(c.ctx, execID.ID, container.ExecStartOptions{})
+		if err != nil {
+			return err
+		}
+		defer execResp.Close()
+
+		if _, err := stdcopy.StdCopy(os.Stdout, os.Stderr, execResp.Reader); err != nil {
+			return err
+		}
+
+		inspectResp, err := c.cli.ContainerExecInspect(c.ctx, execID.ID)
+		if err != nil {
+			return err
+		}
+
+		if inspectResp.ExitCode != 0 {
+			return fmt.Errorf("command failed with exit code %d: %s", inspectResp.ExitCode, strings.Join(cmd, " "))
+		}
+	}
+	return nil
+}
+
+func (c *Container) Shutdown() error {
+	defer c.cli.Close()
+	timeout := 2
+	if err := c.cli.ContainerStop(c.ctx, c.resp.ID, container.StopOptions{
+		Timeout: &timeout}); err != nil {
+		return err
+	}
+
+	if err := c.cli.ContainerRemove(c.ctx, c.resp.ID, container.RemoveOptions{}); err != nil {
+		return err
+	}
+	return nil
+}

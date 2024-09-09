@@ -109,13 +109,19 @@ func GetPackageManagerInstallCommand(pm string, packages []string) ([]string, er
 func GetPackageManagerDefaultPackages(pm string) []string {
 	switch pm {
 	case "apt":
+		fallthrough
 	case "yum":
+		fallthrough
 	case "dnf":
 		return []string{"git", "make", "gcc", "openssh-server"}
 	case "apk":
+		fallthrough
 	case "pacman":
+		fallthrough
 	case "zypper":
+		fallthrough
 	case "emerge":
+		fallthrough
 	case "xbps":
 		return []string{"git", "make", "gcc", "openssh"}
 	}
