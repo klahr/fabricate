@@ -111,6 +111,8 @@ func (c *Container) Exec(ignoreDefaultPackages bool) error {
 		}
 	}
 
+	commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
+
 	for _, r := range c.m.Repositories {
 		commands = append(commands, []string{"git", "clone", r})
 	}
