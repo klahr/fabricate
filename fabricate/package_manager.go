@@ -106,6 +106,22 @@ func GetPackageManagerInstallCommand(pm string, packages []string) ([]string, er
 	}
 }
 
+func GetPackageManagerDefaultPackages(pm string) []string {
+	switch pm {
+	case "apt":
+	case "yum":
+	case "dnf":
+		return []string{"git", "make", "gcc", "openssh-server"}
+	case "apk":
+	case "pacman":
+	case "zypper":
+	case "emerge":
+	case "xbps":
+		return []string{"git", "make", "gcc", "openssh"}
+	}
+	return []string{}
+}
+
 func cleanUpString(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsPrint(r) {

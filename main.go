@@ -24,7 +24,7 @@ func onVersion() {
 	print("0.0.0")
 }
 
-func onBuild(m *fabricate.Model) error {
+func onBuild(m *fabricate.Model, ignoreDefaultPackages bool) error {
 	ctx := context.Background()
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
@@ -98,11 +98,13 @@ func onBuild(m *fabricate.Model) error {
 		} else {
 			commands = append(commands, command)
 		}
-		defaultPackages := []string{"git", "make", "gcc"}
-		if command, err := fabricate.GetPackageManagerInstallCommand(packageManager, append(m.Packages, defaultPackages...)); err != nil {
-			return err
-		} else {
-			commands = append(commands, command)
+		if !ignoreDefaultPackages {
+			defaultPackages := fabricate.GetPackageManagerDefaultPackages(packageManager)
+			if command, err := fabricate.GetPackageManagerInstallCommand(packageManager, append(m.Packages, defaultPackages...)); err != nil {
+				return err
+			} else {
+				commands = append(commands, command)
+			}
 		}
 	}
 
@@ -194,6 +196,9 @@ func main() {
 	var version bool
 	flag.BoolVar(&version, "version", false, "Display version.")
 
+	var ignoreDefaultPackages bool
+	flag.BoolVar(&ignoreDefaultPackages, "ignore-default-package", false, "Ignore default packages.")
+
 	flag.Parse()
 
 	if version {
@@ -218,7 +223,7 @@ func main() {
 		}
 		m.Env[kv[0]] = kv[1]
 	}
-	if err := onBuild(&m); err != nil {
+	if err := onBuild(&m, ignoreDefaultPackages); err != nil {
 		fmt.Println("err: ", err.Error())
 		fmt.Println("FAILED")
 		os.Exit(1)
