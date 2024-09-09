@@ -29,4 +29,5 @@ type Model struct {
 	PostBuildHooks []Hook            `yaml:"post-build-hooks"`
 	Artifacts      Artifacts         `yaml:"artifacts"`
 	Mounts         []Mount           `yaml:"mounts"`
+	Env            map[string]string `yaml:"env"`
 }

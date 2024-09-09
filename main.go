@@ -63,11 +63,17 @@ func onBuild(m *fabricate.Model) error {
 		}
 	}
 
+	var env []string
+	for k, v := range m.Env {
+		env = append(env, fmt.Sprintf("%s=%s", k, v))
+	}
+
 	resp, err := cli.ContainerCreate(ctx, &container.Config{
 		Image:      m.Image,
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
+		Env:        env,
 	}, &container.HostConfig{
 		Mounts: append(mounts, mount.Mount{
 			Type:   mount.TypeBind,
@@ -179,36 +185,44 @@ func onBuild(m *fabricate.Model) error {
 }
 
 func main() {
+	var env StringArray
+	flag.Var(&env, "env", "Environment variables.")
+
+	var config string
+	flag.StringVar(&config, "config", "fabricate.yaml", "Configuration file.")
+
+	var version bool
+	flag.BoolVar(&version, "version", false, "Display version.")
+
 	flag.Parse()
 
-	args := flag.Args()
-	for _, a := range args {
-		switch a {
-		case "version":
-			onVersion()
-		case "build":
-			fabricateFiles := args[1:]
-			if len(fabricateFiles) == 0 {
-				fabricateFiles = append(fabricateFiles, "fabricate.yaml")
-			}
-			for _, ff := range fabricateFiles {
-				content, err := os.ReadFile(ff)
-				if err != nil {
-					panic(err)
-				}
+	if version {
+		onVersion()
+		os.Exit(0)
+	}
 
-				var m fabricate.Model
-				if err := yaml.Unmarshal([]byte(content), &m); err != nil {
-					panic(err)
-				}
-				if err := onBuild(&m); err != nil {
-					fmt.Println("err: ", err.Error())
-					fmt.Println("FAILED")
-					os.Exit(1)
-				} else {
-					fmt.Println("SUCCESS")
-				}
-			}
+	content, err := os.ReadFile(config)
+	if err != nil {
+		panic(err)
+	}
+
+	var m fabricate.Model
+	if err := yaml.Unmarshal([]byte(content), &m); err != nil {
+		panic(err)
+	}
+	for _, s := range env {
+		kv := strings.Split(s, "=")
+		if len(kv) != 2 {
+			fmt.Println("err: bad format on --env")
+			os.Exit(1)
 		}
+		m.Env[kv[0]] = kv[1]
+	}
+	if err := onBuild(&m); err != nil {
+		fmt.Println("err: ", err.Error())
+		fmt.Println("FAILED")
+		os.Exit(1)
+	} else {
+		fmt.Println("SUCCESS")
 	}
 }
