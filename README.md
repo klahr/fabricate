@@ -2,6 +2,7 @@
 
 ## Table of Contents
 - [Description](#description)
+- [Setup](#setup)
 - [Usage](#usage)
 - [Configuration](#configuration)
 - [License](#license)
@@ -10,7 +11,21 @@
 ## Description
 WIP: Build system.
 
+## Setup
+
+### Enable Docker REST API
+Modify `/lib/systemd/system/docker.service` by adding `-H=tcp://0.0.0.0:2375` to `ExecStart`. Then reload the daemon and restart the Docker service.
+```bash
+$ sudo systemctl daemon-reload
+$ sudo systemctl restart docker.service
+```
+Verify that the REST API works.
+```bash
+$ curl http://localhost:2375/images/json
+```
+
 ## Usage
+> **Note**: User must be added to group `docker` for necessary permissions.
 ```bash
 $ fabricate --config ./fabricate.yaml
 ```
