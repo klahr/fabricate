@@ -12,7 +12,7 @@ WIP: Build system.
 
 ## Usage
 ```bash
-$ fabricate build ./fabricate.yaml
+$ fabricate --config ./fabricate.yaml
 ```
 
 ## Configuration
@@ -27,6 +27,14 @@ artifacts:
       target-directory: lib
     - source: repo-b/bin/b
       target-directory: bin
+```
+
+### `env`
+Environment variables can be accessed in the `pipeline` by using `$MY_VAR_HELLO`.
+```yaml
+env:
+  MY_VAR_HELLO: hello
+  MY_VAR_WORLD: world
 ```
 
 ### `image`

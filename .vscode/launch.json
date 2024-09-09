@@ -8,7 +8,7 @@
 			"mode": "exec",
 			"program": "${workspaceFolder}/bin/fabricate",
 			"args": [
-				"build",
+				"--config",
 				"sample/fabricate.yaml"
 			]
 		}

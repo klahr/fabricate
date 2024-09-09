@@ -7,8 +7,12 @@ packages:
 - jansson
 - openal
 - sdl2
+env:
+  HELLO: Hello
+  WORLD: World
 pipeline:
   Build: |
+    echo "$HELLO $WORLD"
     mkdir -p nova-r8/build
     cd nova-r8/build
     cmake ..
