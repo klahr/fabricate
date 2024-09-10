@@ -1,4 +1,4 @@
-# Fabricate
+# Fabricate CI
 
 ## Table of Contents
 - [Description](#description)
