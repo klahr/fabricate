@@ -144,7 +144,7 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate bool) error {
 		}
 		targetDirectory := filepath.Join("/output-directory", a.TargetDirectory)
 		targetFile := filepath.Join(targetDirectory, filepath.Base(a.Source))
-		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -rf %s %s && chown -R %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
+		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -rLf %s %s && chown -R %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
 	}
 
 	for _, cmd := range commands {
