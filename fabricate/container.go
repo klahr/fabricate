@@ -56,9 +56,10 @@ func (c *Container) Create(m *Model) error {
 			return err
 		} else {
 			mounts = append(mounts, mount.Mount{
-				Type:   mount.TypeBind,
-				Source: s,
-				Target: m.Target,
+				Type:     mount.TypeBind,
+				Source:   s,
+				Target:   m.Target,
+				ReadOnly: true,
 			})
 		}
 	}
