@@ -52,6 +52,16 @@ env:
   MY_VAR_WORLD: world
 ```
 
+### `hooks`
+Sends an HTTP POST request to the specified URL. Supports the following build result options: `always`, `failed`, and `success`.
+```yaml
+hooks:
+- when: success
+  url: http://localhost:8010/success
+- when: failed
+  url: http://localhost:8010/success
+```
+
 ### `image`
 Specifies the Docker image to use for the build.
 ```yaml

@@ -22,3 +22,10 @@ artifacts:
   items:
     - source: nova-r8/lib/libnova-r8.so
       target-directory: lib
+hooks:
+- when: success
+  url: http://localhost:8010/success
+- when: failed
+  url: http://localhost:8010/failed
+- when: always
+  url: http://localhost:8010/always

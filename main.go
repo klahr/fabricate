@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 
@@ -29,6 +30,24 @@ func onBuild(m *fabricate.Model, ignoreDefaultPackages bool) error {
 	return nil
 }
 
+func runHooks(when string, hooks []fabricate.Hook) error {
+	for _, h := range hooks {
+		if h.When == when {
+			req, err := http.NewRequest("POST", h.Url, nil)
+			if err != nil {
+				return err
+			}
+
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return err
+			}
+			defer resp.Body.Close()
+		}
+	}
+	return nil
+}
+
 func main() {
 	var env fabricate.StringArray
 	flag.Var(&env, "env", "Environment variables.")
@@ -51,7 +70,8 @@ func main() {
 
 	content, err := os.ReadFile(config)
 	if err != nil {
-		panic(err)
+		fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		os.Exit(1)
 	}
 
 	var m fabricate.Model
@@ -61,16 +81,28 @@ func main() {
 	for _, s := range env {
 		kv := strings.Split(s, "=")
 		if len(kv) != 2 {
-			fmt.Println("err: bad format on --env")
+			fmt.Fprintln(os.Stderr, "err: bad format on --env")
 			os.Exit(1)
 		}
 		m.Env[kv[0]] = kv[1]
 	}
 	if err := onBuild(&m, ignoreDefaultPackages); err != nil {
 		fmt.Println("err: ", err.Error())
+		if err := runHooks("failed", m.Hooks); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		}
+		if err := runHooks("always", m.Hooks); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		}
 		fmt.Println("FAILED")
 		os.Exit(1)
 	} else {
+		if err := runHooks("success", m.Hooks); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		}
+		if err := runHooks("always", m.Hooks); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		}
 		fmt.Println("SUCCESS")
 	}
 }

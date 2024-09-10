@@ -2,7 +2,6 @@ package fabricate
 
 type Hook struct {
 	When string `yaml:"when"`
-	Run  string `yaml:"run"`
 	Url  string `yaml:"url"`
 }
 
@@ -22,12 +21,12 @@ type Artifacts struct {
 }
 
 type Model struct {
-	Image          string            `yaml:"image"`
-	Repositories   []string          `yaml:"repositories"`
-	Packages       []string          `yaml:"packages"`
-	Pipeline       map[string]string `yaml:"pipeline"`
-	PostBuildHooks []Hook            `yaml:"post-build-hooks"`
-	Artifacts      Artifacts         `yaml:"artifacts"`
-	Mounts         []Mount           `yaml:"mounts"`
-	Env            map[string]string `yaml:"env"`
+	Image        string            `yaml:"image"`
+	Repositories []string          `yaml:"repositories"`
+	Packages     []string          `yaml:"packages"`
+	Pipeline     map[string]string `yaml:"pipeline"`
+	Hooks        []Hook            `yaml:"hooks"`
+	Artifacts    Artifacts         `yaml:"artifacts"`
+	Mounts       []Mount           `yaml:"mounts"`
+	Env          map[string]string `yaml:"env"`
 }
