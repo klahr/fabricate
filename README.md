@@ -9,7 +9,27 @@
 - [Maintainers](#maintainers)
 
 ## Description
-WIP: Build system.
+A simple build system using Docker. This example fetches the source code for zlib, builds it within a Docker container, and outputs the artifact to the `build/zlib` folder.
+
+**Example**
+```yaml
+# samples/zlib.yaml
+image: debian
+repositories:
+- https://github.com/madler/zlib.git
+pipeline:
+  build: |
+    cd zlib
+    ./configure
+    make -j8
+artifacts:
+  output-directory: build/zlib
+  items:
+    - source: zlib/libz.so
+```
+```bash
+$ fabricate --config samples/zlib.yaml
+```
 
 ## Setup
 

@@ -1,0 +1,12 @@
+image: debian
+repositories:
+- https://github.com/madler/zlib.git
+pipeline:
+  build: |
+    cd zlib
+    ./configure
+    make -j8
+artifacts:
+  output-directory: build/zlib
+  items:
+    - source: zlib/libz.so
