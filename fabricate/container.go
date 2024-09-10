@@ -23,6 +23,7 @@ type Container struct {
 	m               *Model
 	outputDirectory string
 	resp            container.CreateResponse
+	env             []string
 }
 
 func (c *Container) Create(m *Model) error {
@@ -64,9 +65,8 @@ func (c *Container) Create(m *Model) error {
 		}
 	}
 
-	var env []string
 	for k, v := range m.Env {
-		env = append(env, fmt.Sprintf("%s=%s", k, v))
+		c.env = append(c.env, fmt.Sprintf("%s=%s", k, v))
 	}
 
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
@@ -74,7 +74,7 @@ func (c *Container) Create(m *Model) error {
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
-		Env:        env,
+		Env:        c.env,
 	}, &container.HostConfig{
 		Mounts: append(mounts, mount.Mount{
 			Type:   mount.TypeBind,
@@ -92,15 +92,17 @@ func (c *Container) Create(m *Model) error {
 	return nil
 }
 
-func (c *Container) Exec(ignoreDefaultPackages bool) error {
+func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate bool) error {
 	var commands [][]string
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
 	} else {
-		if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
-			return err
-		} else {
-			commands = append(commands, command)
+		if !ignoreSystemUpdate {
+			if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
+				return err
+			} else {
+				commands = append(commands, command)
+			}
 		}
 		if !ignoreDefaultPackages {
 			defaultPackages := GetPackageManagerDefaultPackages(packageManager)
@@ -152,6 +154,7 @@ func (c *Container) Exec(ignoreDefaultPackages bool) error {
 			AttachStderr: true,
 			Tty:          true,
 			WorkingDir:   "/workspace",
+			Env:          c.env,
 		}
 
 		execID, err := c.cli.ContainerExecCreate(c.ctx, c.resp.ID, execConfig)
