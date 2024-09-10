@@ -14,7 +14,7 @@ func onVersion() {
 	print("0.0.0")
 }
 
-func onBuild(m *fabricate.Model, ignoreDefaultPackages bool, secrets StringArray) error {
+func onBuild(m *fabricate.Model, ignoreDefaultPackages bool) error {
 	c := fabricate.Container{}
 	defer c.Shutdown()
 
@@ -30,11 +30,8 @@ func onBuild(m *fabricate.Model, ignoreDefaultPackages bool, secrets StringArray
 }
 
 func main() {
-	var env StringArray
+	var env fabricate.StringArray
 	flag.Var(&env, "env", "Environment variables.")
-
-	var secrets StringArray
-	flag.Var(&secrets, "secret", "Secret values.")
 
 	var config string
 	flag.StringVar(&config, "config", "fabricate.yaml", "Configuration file.")
@@ -69,7 +66,7 @@ func main() {
 		}
 		m.Env[kv[0]] = kv[1]
 	}
-	if err := onBuild(&m, ignoreDefaultPackages, secrets); err != nil {
+	if err := onBuild(&m, ignoreDefaultPackages); err != nil {
 		fmt.Println("err: ", err.Error())
 		fmt.Println("FAILED")
 		os.Exit(1)
