@@ -67,17 +67,40 @@ func GetPackageManagerUpdateCommand(pm string) ([]string, error) {
 	case "apk":
 		return []string{"apk", "update"}, nil
 	case "pacman":
-		return []string{"pacman", "-Syu", "--noconfirm"}, nil
+		return []string{"pacman", "-Sy"}, nil
 	case "yum":
-		return []string{"yum", "update", "-y"}, nil
+		return []string{"yum", "makecache"}, nil
 	case "dnf":
-		return []string{"dnf", "update", "-y"}, nil
+		return []string{"dnf", "makecache"}, nil
 	case "zypper":
 		return []string{"zypper", "refresh"}, nil
 	case "emerge":
 		return []string{"emerge", "--sync"}, nil
 	case "xbps":
-		return []string{"xbps-install", "-Syu"}, nil
+		return []string{"xbps-install", "-S"}, nil
+	default:
+		return nil, fmt.Errorf("unsupported package manager: %s", pm)
+	}
+}
+
+func GetPackageManagerUpgradeCommand(pm string) ([]string, error) {
+	switch pm {
+	case "apt":
+		return []string{"apt-get", "upgrade", "-y"}, nil
+	case "apk":
+		return []string{"apk", "upgrade", "--no-cache"}, nil
+	case "pacman":
+		return []string{"pacman", "-Su", "--noconfirm"}, nil
+	case "yum":
+		return []string{"yum", "upgrade", "-y"}, nil
+	case "dnf":
+		return []string{"dnf", "upgrade", "-y"}, nil
+	case "zypper":
+		return []string{"zypper", "update", "-y", "--no-confirm"}, nil
+	case "emerge":
+		return []string{"emerge", "-u", "@world"}, nil
+	case "xbps":
+		return []string{"xbps-install", "-u", "--yes"}, nil
 	default:
 		return nil, fmt.Errorf("unsupported package manager: %s", pm)
 	}

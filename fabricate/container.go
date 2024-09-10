@@ -92,13 +92,20 @@ func (c *Container) Create(m *Model) error {
 	return nil
 }
 
-func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate bool) error {
+func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	var commands [][]string
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
 	} else {
 		if !ignoreSystemUpdate {
 			if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
+				return err
+			} else {
+				commands = append(commands, command)
+			}
+		}
+		if !ignoreSystemUpgrade {
+			if command, err := GetPackageManagerUpgradeCommand(packageManager); err != nil {
 				return err
 			} else {
 				commands = append(commands, command)

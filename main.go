@@ -15,7 +15,7 @@ func onVersion() {
 	print("0.0.0")
 }
 
-func onBuild(m *fabricate.Model, ignoreDefaultPackages, ignoreSystemUpdate bool) error {
+func onBuild(m *fabricate.Model, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	c := fabricate.Container{}
 	defer c.Shutdown()
 
@@ -23,7 +23,7 @@ func onBuild(m *fabricate.Model, ignoreDefaultPackages, ignoreSystemUpdate bool)
 		return err
 	}
 
-	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate); err != nil {
+	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		return err
 	}
 
@@ -59,10 +59,13 @@ func main() {
 	flag.BoolVar(&version, "version", false, "Display version.")
 
 	var ignoreDefaultPackages bool
-	flag.BoolVar(&ignoreDefaultPackages, "ignore-default-package", false, "Ignore default packages.")
+	flag.BoolVar(&ignoreDefaultPackages, "ignore-default-packages", false, "Ignore default packages.")
 
 	var ignoreSystemUpdate bool
 	flag.BoolVar(&ignoreSystemUpdate, "ignore-system-update", false, "Ignore system update.")
+
+	var ignoreSystemUpgrade bool
+	flag.BoolVar(&ignoreSystemUpgrade, "ignore-system-upgrade", false, "Ignore system upgrade.")
 
 	flag.Parse()
 
@@ -89,7 +92,7 @@ func main() {
 		}
 		m.Env[kv[0]] = kv[1]
 	}
-	if err := onBuild(&m, ignoreDefaultPackages, ignoreSystemUpdate); err != nil {
+	if err := onBuild(&m, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		fmt.Println("err: ", err.Error())
 		if err := runHooks("failed", m.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
