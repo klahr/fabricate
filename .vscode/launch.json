@@ -9,7 +9,7 @@
 			"program": "${workspaceFolder}/bin/fabricate",
 			"args": [
 				"--config",
-				"sample/fabricate.yaml"
+				"samples/fabricate.yaml"
 			]
 		}
 	]
