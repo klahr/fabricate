@@ -128,10 +128,12 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 			packages = append(packages, e.Packages...)
 		}
 		packages = append(packages, c.m.Packages...)
-		if command, err := GetPackageManagerInstallCommand(packageManager, packages); err != nil {
-			return err
-		} else {
-			commands = append(commands, command)
+		if len(packages) > 0 {
+			if command, err := GetPackageManagerInstallCommand(packageManager, packages); err != nil {
+				return err
+			} else {
+				commands = append(commands, command)
+			}
 		}
 	}
 
