@@ -12,7 +12,7 @@ import (
 )
 
 func onVersion() {
-	print("0.0.0")
+	print("0.1.0")
 }
 
 func onBuild(m *fabricate.Fabricate, ext *[]fabricate.Extension, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
@@ -76,11 +76,11 @@ func main() {
 
 	var m fabricate.Fabricate
 	if content, err := os.ReadFile(config); err != nil {
-		fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		os.Exit(1)
 	} else {
 		if err := yaml.Unmarshal([]byte(content), &m); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 			os.Exit(1)
 		}
 	}
@@ -88,12 +88,12 @@ func main() {
 	var ext []fabricate.Extension
 	for _, e := range m.Extensions {
 		if content, err := os.ReadFile(e); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 			os.Exit(1)
 		} else {
 			var ex fabricate.Extension
 			if err := yaml.Unmarshal([]byte(content), &ex); err != nil {
-				fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 				os.Exit(1)
 			}
 			ext = append(ext, ex)
@@ -103,28 +103,28 @@ func main() {
 	for _, s := range env {
 		kv := strings.Split(s, "=")
 		if len(kv) != 2 {
-			fmt.Fprintln(os.Stderr, "err: bad format on --env")
+			fmt.Fprintln(os.Stderr, "err: invalid format for the --env parameter")
 			os.Exit(1)
 		}
 		m.Env[kv[0]] = kv[1]
 	}
 
 	if err := onBuild(&m, &ext, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
-		fmt.Println("err: ", err.Error())
+		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		if err := runHooks("failed", m.Hooks); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		if err := runHooks("always", m.Hooks); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		fmt.Println("FAILED")
 		os.Exit(1)
 	} else {
 		if err := runHooks("success", m.Hooks); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		if err := runHooks("always", m.Hooks); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		fmt.Println("SUCCESS")
 	}
