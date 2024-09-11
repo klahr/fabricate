@@ -3,6 +3,7 @@
 ## Table of Contents
 - [Description](#description)
 - [Setup](#setup)
+- [Installation](#installation)
 - [Usage](#usage)
 - [Configuration](#configuration)
 - [Extensions](#extensions)
@@ -43,6 +44,14 @@ $ sudo systemctl restart docker.service
 Verify that the REST API works.
 ```bash
 $ curl http://localhost:2375/images/json
+```
+
+## Installation
+```yaml
+$ git clone https://git.sr.ht:~/klahr/fabricate
+$ cd fabricate
+$ make
+$ sudo make install
 ```
 
 ## Usage
