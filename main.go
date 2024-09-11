@@ -15,11 +15,11 @@ func onVersion() {
 	print("0.0.0")
 }
 
-func onBuild(m *fabricate.Model, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func onBuild(m *fabricate.Fabricate, ext *[]fabricate.Extension, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	c := fabricate.Container{}
 	defer c.Shutdown()
 
-	if err := c.Create(m); err != nil {
+	if err := c.Create(m, ext); err != nil {
 		return err
 	}
 
@@ -74,16 +74,32 @@ func main() {
 		os.Exit(0)
 	}
 
-	content, err := os.ReadFile(config)
-	if err != nil {
+	var m fabricate.Fabricate
+	if content, err := os.ReadFile(config); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s", err.Error())
 		os.Exit(1)
+	} else {
+		if err := yaml.Unmarshal([]byte(content), &m); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			os.Exit(1)
+		}
 	}
 
-	var m fabricate.Model
-	if err := yaml.Unmarshal([]byte(content), &m); err != nil {
-		panic(err)
+	var ext []fabricate.Extension
+	for _, e := range m.Extensions {
+		if content, err := os.ReadFile(e); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+			os.Exit(1)
+		} else {
+			var ex fabricate.Extension
+			if err := yaml.Unmarshal([]byte(content), &ex); err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s", err.Error())
+				os.Exit(1)
+			}
+			ext = append(ext, ex)
+		}
 	}
+
 	for _, s := range env {
 		kv := strings.Split(s, "=")
 		if len(kv) != 2 {
@@ -92,7 +108,8 @@ func main() {
 		}
 		m.Env[kv[0]] = kv[1]
 	}
-	if err := onBuild(&m, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
+
+	if err := onBuild(&m, &ext, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		fmt.Println("err: ", err.Error())
 		if err := runHooks("failed", m.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s", err.Error())

@@ -20,7 +20,7 @@ type Artifacts struct {
 	Items           []Item `yaml:"items"`
 }
 
-type Model struct {
+type Fabricate struct {
 	Image        string            `yaml:"image"`
 	Repositories []string          `yaml:"repositories"`
 	Packages     []string          `yaml:"packages"`
@@ -29,4 +29,11 @@ type Model struct {
 	Artifacts    Artifacts         `yaml:"artifacts"`
 	Mounts       []Mount           `yaml:"mounts"`
 	Env          map[string]string `yaml:"env"`
+	Extensions   []string          `yaml:"extensions"`
+}
+
+type Extension struct {
+	Packages []string          `yaml:"packages"`
+	Env      map[string]string `yaml:"env"`
+	Source   string            `yaml:"source"`
 }

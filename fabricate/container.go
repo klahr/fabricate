@@ -20,15 +20,17 @@ import (
 type Container struct {
 	ctx             context.Context
 	cli             *client.Client
-	m               *Model
+	m               *Fabricate
+	ext             *[]Extension
 	outputDirectory string
 	resp            container.CreateResponse
 	env             []string
 }
 
-func (c *Container) Create(m *Model) error {
+func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 	c.ctx = context.Background()
 	c.m = m
+	c.ext = ext
 	var err error
 	if c.cli, err = client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation()); err != nil {
 		return err
@@ -67,6 +69,12 @@ func (c *Container) Create(m *Model) error {
 
 	for k, v := range m.Env {
 		c.env = append(c.env, fmt.Sprintf("%s=%s", k, v))
+	}
+
+	for _, e := range *ext {
+		for k, v := range e.Env {
+			c.env = append(c.env, fmt.Sprintf("%s=%s", k, v))
+		}
 	}
 
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
@@ -111,13 +119,19 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 				commands = append(commands, command)
 			}
 		}
+
+		var packages []string
 		if !ignoreDefaultPackages {
-			defaultPackages := GetPackageManagerDefaultPackages(packageManager)
-			if command, err := GetPackageManagerInstallCommand(packageManager, append(c.m.Packages, defaultPackages...)); err != nil {
-				return err
-			} else {
-				commands = append(commands, command)
-			}
+			packages = append(packages, GetPackageManagerDefaultPackages(packageManager)...)
+		}
+		for _, e := range *c.ext {
+			packages = append(packages, e.Packages...)
+		}
+		packages = append(packages, c.m.Packages...)
+		if command, err := GetPackageManagerInstallCommand(packageManager, packages); err != nil {
+			return err
+		} else {
+			commands = append(commands, command)
 		}
 	}
 
@@ -125,6 +139,11 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 
 	for _, r := range c.m.Repositories {
 		commands = append(commands, []string{"git", "clone", r})
+	}
+
+	var extSource strings.Builder
+	for _, e := range *c.ext {
+		extSource.WriteString(e.Source + "\n")
 	}
 
 	for _, s := range c.m.Pipeline {
@@ -135,8 +154,10 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 				trimmed = append(trimmed, l)
 			}
 		}
-		l := strings.Join(trimmed, " && ")
-		commands = append(commands, []string{"/bin/bash", "-xc", l})
+		var sb strings.Builder
+		sb.WriteString(extSource.String())
+		sb.WriteString(strings.Join(trimmed, " && "))
+		commands = append(commands, []string{"/bin/bash", "-xc", sb.String()})
 	}
 
 	uid := strconv.Itoa(os.Getuid())
