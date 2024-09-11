@@ -1,12 +1,31 @@
 image: archlinux
 repositories:
-  - https://git.sr.ht/~klahr/fabricate
+  - git@git.sr.ht:~klahr/fabricate
+mounts:
+  - source: ~/.ssh
+    target: /root/.ssh
 packages:
   - go
+env:
+  - VERSION: 0.1.0
+  - RELEASE: 1
 pipeline:
   build: |
     cd fabricate
     make
+  deploy: |
+    cd fabricate
+    git tag "$VERSION"
+    TAG=$(git rev-list -n 1 "$VERSION")
+    SHA256_SUMS="EMPTY"
+    sed -i "s/^pkgver=[0-9.]\+/pkgver=$VERSION/" aur/PKGBUILD
+    sed -i "s/^pkgrel=[0-9]\+/pkgrel=$RELEASE/" aur/PKGBUILD 
+    sed -i "s/^_tag='[^']*'/_tag='$TAG'/" aur/PKGBUILD
+    sed -i "s/^sha256sums='[^']*'/_tag='$SHA256_SUMS'/" aur/PKGBUILD
+    git add aur/PKGBUILD
+    # git push
+    # git push --tags
+
 artifacts:
   output-directory: release
   items:
