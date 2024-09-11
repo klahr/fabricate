@@ -55,10 +55,21 @@ $ sudo make install
 ```
 
 ## Usage
-> **Note**: User must be added to group `docker` for necessary permissions.
-```bash
-$ fabricate --config ./fabricate.yaml
+> **Note**: The user must be added to the `docker` group to obtain the necessary permissions. Otherwise, `fabricate` must be run as `root`.
+
+**Example**
+Create a file and name it `fabricate.yaml`.
+```yaml
+image: archlinux
+pipeline:
+  run: |
+    echo "Hello, world!"
 ```
+Run `fabricate` in the same folder as `fabricate.yaml` (or use `--config <FILENAME>`).
+```bash
+$ fabricate
+```
+This will print `Hello, world!` to the screen. See more advanced examples in the [samples](samples) folder.
 
 ## Configuration
 
