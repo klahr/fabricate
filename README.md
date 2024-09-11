@@ -86,7 +86,7 @@ hooks:
 - when: success
   url: http://localhost:8010/success
 - when: failed
-  url: http://localhost:8010/success
+  url: http://localhost:8010/failed
 ```
 
 ### `image`
