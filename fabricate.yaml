@@ -13,18 +13,23 @@ pipeline:
   build: |
     cd fabricate
     make
-  deploy: |
+  tag: |
     cd fabricate
     git tag "$VERSION"
     TAG=$(git rev-list -n 1 "$VERSION")
-    SHA256_SUMS="EMPTY"
+    git push --tags
+  pkgbuild:
+    cd fabricate
+    SHA256_SUMS=$(makepkg -g)
     sed -i "s/^pkgver=[0-9.]\+/pkgver=$VERSION/" aur/PKGBUILD
     sed -i "s/^pkgrel=[0-9]\+/pkgrel=$RELEASE/" aur/PKGBUILD 
     sed -i "s/^_tag='[^']*'/_tag='$TAG'/" aur/PKGBUILD
     sed -i "s/^sha256sums='[^']*'/_tag='$SHA256_SUMS'/" aur/PKGBUILD
     git add aur/PKGBUILD
-    # git push
-    # git push --tags
+    git commit -m "$VERSION-$RELEASE"
+    git push
+  deploy-aur:
+    cd fabricate/aur
 
 artifacts:
   output-directory: release
