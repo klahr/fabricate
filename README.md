@@ -5,6 +5,7 @@
 - [Setup](#setup)
 - [Usage](#usage)
 - [Configuration](#configuration)
+- [Extensions](#extensions)
 - [License](#license)
 - [Maintainers](#maintainers)
 
@@ -72,6 +73,12 @@ env:
   MY_VAR_WORLD: world
 ```
 
+### `extensions`
+```yaml
+extensions:
+- extensions/android-35.yml
+```
+
 ### `hooks`
 Sends an HTTP POST request to the specified URL. Supports the following build result options: `always`, `failed`, and `success`.
 ```yaml
@@ -123,6 +130,29 @@ Specifies a list of Git repositories to be cloned as part of the build process. 
 repositories:
 - https://git.sr.ht/~user/repo-a
 - https://git.sr.ht/~user/repo-b
+```
+
+## Extensions
+Extensions are used to keep the original build script clean.
+```yaml
+# Extension: hello-world.ext.yaml
+packages:
+- cowsay
+env:
+  HELLO_WORLD: Hello, world!
+source: |
+  HelloWorld() {
+    cowsay "$HELLO_WORLD"
+  }
+```
+```yaml
+# Build script: fabricate.yaml
+image: archlinux
+extensions:
+- hello-world.ext.yaml
+pipeline:
+  run: |
+    HelloWorld
 ```
 
 ## License
