@@ -7,11 +7,14 @@ packages:
 - jansson
 - openal
 - sdl2
+extensions:
+- /home/klarre/dev/sourcehut/~klahr/fabricate/hello-world.yaml
 env:
   HELLO: Hello
   WORLD: World
 pipeline:
   Build: |
+    HelloWorld
     echo "$HELLO $WORLD"
     mkdir -p nova-r8/build
     cd nova-r8/build

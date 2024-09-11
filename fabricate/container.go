@@ -135,10 +135,12 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 		}
 	}
 
-	commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
+	if len(c.m.Repositories) > 0 {
+		commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
 
-	for _, r := range c.m.Repositories {
-		commands = append(commands, []string{"git", "clone", r})
+		for _, r := range c.m.Repositories {
+			commands = append(commands, []string{"git", "clone", r})
+		}
 	}
 
 	var extSource strings.Builder

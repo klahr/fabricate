@@ -1,0 +1,8 @@
+packages:
+- cowsay
+env:
+  HELLO_WORLD: Hello, world!
+source: |
+  HelloWorld() {
+    cowsay "$HELLO_WORLD"
+  }
