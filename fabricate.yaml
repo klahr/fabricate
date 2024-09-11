@@ -1,0 +1,13 @@
+image: archlinux
+repositories:
+- https://git.sr.ht/~klahr/fabricate
+packages:
+- go
+pipeline:
+  build: |
+    cd fabricate
+    make
+artifacts:
+  output-directory: release
+  items:
+    - source: fabricate/bin/fabricate
