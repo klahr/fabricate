@@ -1,6 +1,6 @@
 image: debian
 repositories:
-- https://github.com/madler/zlib.git
+  - https://github.com/madler/zlib.git
 pipeline:
   build: |
     cd zlib

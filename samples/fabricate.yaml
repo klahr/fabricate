@@ -1,14 +1,14 @@
 image: archlinux
 repositories:
-- https://git.sr.ht/~klahr/nova-r8
+  - https://git.sr.ht/~klahr/nova-r8
 packages:
-- clang
-- cmake
-- jansson
-- openal
-- sdl2
+  - clang
+  - cmake
+  - jansson
+  - openal
+  - sdl2
 extensions:
-- /home/klarre/dev/sourcehut/~klahr/fabricate/hello-world.yaml
+  - /home/klarre/dev/sourcehut/~klahr/fabricate/hello-world.yaml
 env:
   HELLO: Hello
   WORLD: World
@@ -26,9 +26,9 @@ artifacts:
     - source: nova-r8/lib/libnova-r8.so
       target-directory: lib
 hooks:
-- when: success
-  url: http://localhost:8010/success
-- when: failed
-  url: http://localhost:8010/failed
-- when: always
-  url: http://localhost:8010/always
+  - when: success
+    url: http://localhost:8010/success
+  - when: failed
+    url: http://localhost:8010/failed
+  - when: always
+    url: http://localhost:8010/always

@@ -1,8 +1,8 @@
 image: archlinux
 repositories:
-- https://git.sr.ht/~klahr/fabricate
+  - https://git.sr.ht/~klahr/fabricate
 packages:
-- go
+  - go
 pipeline:
   build: |
     cd fabricate

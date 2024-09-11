@@ -1,8 +1,8 @@
 image: debian
 repositories:
-- https://github.com/DennisBauer/RecurringExpenseTracker.git
+  - https://github.com/DennisBauer/RecurringExpenseTracker.git
 extensions:
-- extensions/android-35.ext.yaml
+  - extensions/android-35.ext.yaml
 pipeline:
   setup: |
     Android35_Setup
@@ -12,4 +12,4 @@ pipeline:
 artifacts:
   output-directory: build
   items:
-  - source: RecurringExpenseTracker/app/build/outputs/apk/debug/RecurringExpenseTracker_0.12.2.apk
+    - source: RecurringExpenseTracker/app/build/outputs/apk/debug/RecurringExpenseTracker_0.12.2.apk
