@@ -20,9 +20,6 @@ pipeline:
     cd nova-r8/build
     cmake ..
     make -j8
-  SecondBuild:
-  ThirdBuild:
-  FourthBuild:
 artifacts:
   output-directory: build
   items:
