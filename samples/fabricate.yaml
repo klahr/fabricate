@@ -8,7 +8,7 @@ packages:
   - openal
   - sdl2
 extensions:
-  - /home/klarre/dev/sourcehut/~klahr/fabricate/hello-world.yaml
+  - /home/klarre/dev/sourcehut/~klahr/fabricate/extensions/hello-world.ext.yaml
 env:
   HELLO: Hello
   WORLD: World
