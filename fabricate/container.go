@@ -100,7 +100,7 @@ func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 	return nil
 }
 
-func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func (c *Container) Exec(runSteps []string, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	var commands [][]string
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
@@ -150,7 +150,10 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 		extSource.WriteString(e.Source + "\n")
 	}
 
-	for _, s := range c.m.Pipeline {
+	for k, s := range c.m.Pipeline {
+		if !ArrayContains(runSteps, k) {
+			continue
+		}
 		lines := strings.Split(s, "\n")
 		var trimmed []string
 		for _, l := range lines {

@@ -15,7 +15,7 @@ func onVersion() {
 	print("0.1.0")
 }
 
-func onBuild(m *fabricate.Fabricate, ext *[]fabricate.Extension, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func onBuild(m *fabricate.Fabricate, runSteps []string, ext *[]fabricate.Extension, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	c := fabricate.Container{}
 	defer c.Shutdown()
 
@@ -23,7 +23,7 @@ func onBuild(m *fabricate.Fabricate, ext *[]fabricate.Extension, ignoreDefaultPa
 		return err
 	}
 
-	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
+	if err := c.Exec(runSteps, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		return err
 	}
 
@@ -67,6 +67,12 @@ func main() {
 	var ignoreSystemUpgrade bool
 	flag.BoolVar(&ignoreSystemUpgrade, "ignore-system-upgrade", false, "Ignore system upgrade.")
 
+	var steps fabricate.StringArray
+	flag.Var(&steps, "step", "Steps to run.")
+
+	var ignoreSteps fabricate.StringArray
+	flag.Var(&ignoreSteps, "ignore-step", "Steps to ignore.")
+
 	flag.Parse()
 
 	if version {
@@ -109,7 +115,24 @@ func main() {
 		m.Env[kv[0]] = kv[1]
 	}
 
-	if err := onBuild(&m, &ext, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
+	var runSteps []string
+	for k, _ := range m.Pipeline {
+		if len(steps) > 0 {
+			for _, s := range steps {
+				if s == k {
+					runSteps = append(runSteps, k)
+					break
+				}
+			}
+		} else {
+			runSteps = append(runSteps, k)
+		}
+	}
+	if len(ignoreSteps) > 0 {
+		runSteps = fabricate.RemoveFromArray(runSteps, ignoreSteps)
+	}
+
+	if err := onBuild(&m, runSteps, &ext, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		if err := runHooks("failed", m.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
