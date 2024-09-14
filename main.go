@@ -131,7 +131,7 @@ func main() {
 	}
 
 	var runSteps []string
-	for k, _ := range m.Pipeline {
+	for k := range m.Pipeline {
 		if len(steps) > 0 {
 			for _, s := range steps {
 				if s == k {
