@@ -1,21 +1,11 @@
 image: debian
-packages:
-  - wget
-  - unzip
-  - openjdk-17-jdk
 repositories:
   - https://github.com/DennisBauer/RecurringExpenseTracker.git
-env:
-  ANDROID_HOME: /root/Android/Sdk
-  JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+extensions:
+  - extensions/android.ext.yaml
 pipeline:
   setup: |
-    mkdir -p "$ANDROID_HOME/cmdline-tools"
-    wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-    unzip cmdline-tools.zip -d "$ANDROID_HOME"
-    export PATH=$ANDROID_HOME/cmdline-tools/bin:$PATH
-    yes | sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" --sdk_root=$ANDROID_HOME
-    yes | sdkmanager --licenses --sdk_root=$ANDROID_HOME
+    Android35_Setup
   build: |
     cd RecurringExpenseTracker
     ./gradlew assembleDebug

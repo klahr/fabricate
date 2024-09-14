@@ -1,3 +1,8 @@
+# Android Extension
+# -------------
+# Setting up an Android build environment.
+#
+# USAGE: Android35_Setup()
 packages:
 - wget
 - unzip
