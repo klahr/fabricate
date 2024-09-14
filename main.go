@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"git.sr.ht/~klahr/fabricate/fabricate"
@@ -93,7 +94,21 @@ func main() {
 
 	var ext []fabricate.Extension
 	for _, e := range m.Extensions {
-		if content, err := os.ReadFile(e); err != nil {
+		var filename string
+		if fabricate.IsFileExists(e) {
+			filename = e
+		} else {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+				os.Exit(1)
+			}
+			f := filepath.Join(home, ".config/fabricate/extensions", e)
+			if fabricate.IsFileExists(f) {
+				filename = f
+			}
+		}
+		if content, err := os.ReadFile(filename); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 			os.Exit(1)
 		} else {

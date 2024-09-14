@@ -1,5 +1,7 @@
 package fabricate
 
+import "os"
+
 func ArrayContains(a []string, str string) bool {
 	for _, s := range a {
 		if s == str {
@@ -23,4 +25,9 @@ func RemoveFromArray(a, b []string) []string {
 	}
 
 	return result
+}
+
+func IsFileExists(filename string) bool {
+	_, err := os.Stat(filename)
+	return err == nil
 }
