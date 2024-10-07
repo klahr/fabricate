@@ -36,13 +36,13 @@ func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 		return err
 	}
 
-	reader, err := c.cli.ImagePull(c.ctx, m.Image, image.PullOptions{})
+	reader, err := c.cli.ImagePull(c.ctx, m.Workspace.Image, image.PullOptions{})
 	if err != nil {
 		return err
 	}
 	io.Copy(os.Stdout, reader)
 
-	if c.outputDirectory, err = filepath.Abs(m.Artifacts.OutputDirectory); err != nil {
+	if c.outputDirectory, err = filepath.Abs(m.Workspace.Artifacts.OutputDirectory); err != nil {
 		return err
 	}
 
@@ -54,7 +54,7 @@ func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 	}
 
 	var mounts []mount.Mount
-	for _, m := range m.Mounts {
+	for _, m := range m.Workspace.Mounts {
 		if s, err := filepath.Abs(m.Source); err != nil {
 			return err
 		} else {
@@ -67,7 +67,7 @@ func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 		}
 	}
 
-	for k, v := range m.Env {
+	for k, v := range m.Workspace.Env {
 		c.env = append(c.env, fmt.Sprintf("%s=%s", k, v))
 	}
 
@@ -78,7 +78,7 @@ func (c *Container) Create(m *Fabricate, ext *[]Extension) error {
 	}
 
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
-		Image:      m.Image,
+		Image:      m.Workspace.Image,
 		Cmd:        []string{"/bin/sh"},
 		Tty:        true,
 		WorkingDir: "/workspace",
@@ -127,7 +127,7 @@ func (c *Container) Exec(runSteps []string, ignoreDefaultPackages, ignoreSystemU
 		for _, e := range *c.ext {
 			packages = append(packages, e.Packages...)
 		}
-		packages = append(packages, c.m.Packages...)
+		packages = append(packages, c.m.Workspace.Packages...)
 		if len(packages) > 0 {
 			if command, err := GetPackageManagerInstallCommand(packageManager, packages); err != nil {
 				return err
@@ -137,10 +137,10 @@ func (c *Container) Exec(runSteps []string, ignoreDefaultPackages, ignoreSystemU
 		}
 	}
 
-	if len(c.m.Repositories) > 0 {
+	if len(c.m.Workspace.Repositories) > 0 {
 		commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
 
-		for _, r := range c.m.Repositories {
+		for _, r := range c.m.Workspace.Repositories {
 			commands = append(commands, []string{"git", "clone", r})
 		}
 	}
@@ -150,7 +150,7 @@ func (c *Container) Exec(runSteps []string, ignoreDefaultPackages, ignoreSystemU
 		extSource.WriteString(e.Source + "\n")
 	}
 
-	for k, s := range c.m.Pipeline {
+	for k, s := range c.m.Workspace.Pipeline {
 		if !ArrayContains(runSteps, k) {
 			continue
 		}
@@ -169,7 +169,7 @@ func (c *Container) Exec(runSteps []string, ignoreDefaultPackages, ignoreSystemU
 
 	uid := strconv.Itoa(os.Getuid())
 	gid := strconv.Itoa(os.Getgid())
-	for _, a := range c.m.Artifacts.Items {
+	for _, a := range c.m.Workspace.Artifacts.Items {
 		hostTargetDirectory := filepath.Join(c.outputDirectory, a.TargetDirectory)
 		if _, err := os.Stat(hostTargetDirectory); os.IsNotExist(err) {
 			err := os.MkdirAll(hostTargetDirectory, os.ModePerm)

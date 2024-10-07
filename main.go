@@ -93,7 +93,7 @@ func main() {
 	}
 
 	var ext []fabricate.Extension
-	for _, e := range m.Extensions {
+	for _, e := range m.Workspace.Extensions {
 		var filename string
 		if fabricate.IsFileExists(e) {
 			filename = e
@@ -127,11 +127,11 @@ func main() {
 			fmt.Fprintln(os.Stderr, "err: invalid format for the --env parameter")
 			os.Exit(1)
 		}
-		m.Env[kv[0]] = kv[1]
+		m.Workspace.Env[kv[0]] = kv[1]
 	}
 
 	var runSteps []string
-	for k := range m.Pipeline {
+	for k := range m.Workspace.Pipeline {
 		if len(steps) > 0 {
 			for _, s := range steps {
 				if s == k {
@@ -149,19 +149,19 @@ func main() {
 
 	if err := onBuild(&m, runSteps, &ext, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
-		if err := runHooks("failed", m.Hooks); err != nil {
+		if err := runHooks("failed", m.Workspace.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
-		if err := runHooks("always", m.Hooks); err != nil {
+		if err := runHooks("always", m.Workspace.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		fmt.Println("FAILED")
 		os.Exit(1)
 	} else {
-		if err := runHooks("success", m.Hooks); err != nil {
+		if err := runHooks("success", m.Workspace.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
-		if err := runHooks("always", m.Hooks); err != nil {
+		if err := runHooks("always", m.Workspace.Hooks); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		}
 		fmt.Println("SUCCESS")
