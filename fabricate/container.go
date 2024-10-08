@@ -151,15 +151,17 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		for _, r := range c.Project.Repositories {
 			switch r.Vcs {
 			case "mercurial":
-				commands = append(commands, []string{"hg", "clone", r.Uri})
 				if r.Ref != "" {
-					commands = append(commands, []string{"hg", "update", r.Ref})
+					commands = append(commands, []string{"hg", "clone", "--branch", r.Ref, r.Uri})
+				} else {
+					commands = append(commands, []string{"hg", "clone", r.Uri})
 				}
 			default:
 				commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
-				commands = append(commands, []string{"git", "clone", r.Uri})
 				if r.Ref != "" {
-					commands = append(commands, []string{"git", "checkout", r.Ref})
+					commands = append(commands, []string{"git", "clone", "--branch", r.Ref, "--single-branch", r.Uri})
+				} else {
+					commands = append(commands, []string{"git", "clone", "--single-branch", r.Uri})
 				}
 			}
 		}
@@ -189,7 +191,7 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 
 	uid := strconv.Itoa(os.Getuid())
 	gid := strconv.Itoa(os.Getgid())
-	for _, a := range c.Project.Artifacts.Items {
+	for _, a := range c.Project.Artifacts.Files {
 		hostTargetDirectory := filepath.Join(c.outputDirectory, a.TargetDirectory)
 		if _, err := os.Stat(hostTargetDirectory); os.IsNotExist(err) {
 			err := os.MkdirAll(hostTargetDirectory, os.ModePerm)

@@ -11,14 +11,14 @@ type Mount struct {
 	Target string `yaml:"target"`
 }
 
-type Item struct {
+type File struct {
 	Source          string `yaml:"source"`
 	TargetDirectory string `yaml:"target-directory"`
 }
 
 type Artifacts struct {
 	OutputDirectory string `yaml:"output-directory"`
-	Items           []Item `yaml:"items"`
+	Files           []File `yaml:"files"`
 }
 
 type Secret struct {
@@ -45,10 +45,10 @@ type Project struct {
 	Name  string `yaml:"name"`
 	Image string `yaml:"image"`
 	//Executor     string                `yaml:"executor"`
-	Packages     []string              `yaml:"packages"`
-	Repositories map[string]Repository `yaml:"repositories"`
-	Extensions   []string              `yaml:"extensions"`
-	Env          map[string]string     `yaml:"env"`
+	Packages     []string          `yaml:"packages"`
+	Repositories []Repository      `yaml:"repositories"`
+	Extensions   []string          `yaml:"extensions"`
+	Env          map[string]string `yaml:"env"`
 	//Secrets      map[string]Secret     `yaml:"secrets"`
 	Pipeline  map[string]BuildStep `yaml:"pipeline"`
 	Artifacts Artifacts            `yaml:"artifacts"`

@@ -16,18 +16,23 @@ A simple build system using Docker. This example fetches the source code for zli
 **Example**
 ```yaml
 # samples/zlib.yaml
-image: debian
-repositories:
-- https://github.com/madler/zlib.git
-pipeline:
-  build: |
-    cd zlib
-    ./configure
-    make -j8
-artifacts:
-  output-directory: build/zlib
-  items:
-    - source: zlib/libz.so
+version: 1.0
+workspace:
+  projects:
+    - name: zlib
+      image: debian
+      repositories:
+        - uri: https://github.com/madler/zlib.git
+      pipeline:
+        build:
+          source: |
+            cd zlib
+            ./configure
+             make -j8
+      artifacts:
+        output-directory: build/zlib
+        files:
+          - source: zlib/libz.so
 ```
 ```bash
 $ fabricate --config samples/zlib.yaml
