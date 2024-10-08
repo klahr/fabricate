@@ -154,7 +154,11 @@ func main() {
 		exit(0)
 	}
 
-	var m fabricate.Fabricate
+	m := fabricate.Fabricate{
+		Workspace: fabricate.Workspace{
+			AllowConcurrentExecution: true,
+		},
+	}
 	if content, err := os.ReadFile(config); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		exit(1)
