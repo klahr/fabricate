@@ -62,17 +62,13 @@ type BuildStep struct {
 	Source string `yaml:"source"`
 }
 
-type Workspace struct {
+type Fabricate struct {
+	Version                  string            `yaml:"version"`
 	Projects                 []Project         `yaml:"projects"`
 	Executors                []Executor        `yaml:"executors"`
 	Env                      map[string]string `yaml:"env"`
 	AllowConcurrentExecution bool              `yaml:"allow-concurrent-execution"`
 	Hooks                    []Hook            `yaml:"hooks"`
-}
-
-type Fabricate struct {
-	Version   string    `yaml:"version"`
-	Workspace Workspace `yaml:"workspace"`
 }
 
 type Extension struct {

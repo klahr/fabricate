@@ -1,17 +1,16 @@
 version: 1.0
-workspace:
-  projects:
-    - name: zlib
-      image: debian
-      repositories:
-        - uri: https://github.com/madler/zlib.git
-      pipeline:
-        build:
-          source: |
-            cd zlib
-            ./configure
-             make -j8
-      artifacts:
-        output-directory: build/zlib
-        files:
-          - source: zlib/libz.so
+projects:
+  - name: zlib
+    image: debian
+    repositories:
+      - uri: https://github.com/madler/zlib.git
+    pipeline:
+      build:
+        source: |
+          cd zlib
+          ./configure
+           make -j8
+    artifacts:
+      output-directory: build/zlib
+      files:
+        - source: zlib/libz.so

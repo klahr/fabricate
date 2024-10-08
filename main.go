@@ -32,13 +32,13 @@ func onVersion() {
 	return nil
 }*/
 
-func build10(w *fabricate.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) bool {
-	if w.AllowConcurrentExecution {
+func build10(f *fabricate.Fabricate, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) bool {
+	if f.AllowConcurrentExecution {
 		var wg sync.WaitGroup
 		errCh := make(chan error, 2)
-		for _, p := range w.Projects {
+		for _, p := range f.Projects {
 			wg.Add(1)
-			go buildProject10(&wg, w, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
+			go buildProject10(&wg, f, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
 		}
 		wg.Wait()
 
@@ -54,8 +54,8 @@ func build10(w *fabricate.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, 
 		return ok
 	} else {
 		errCh := make(chan error, 2)
-		for _, p := range w.Projects {
-			buildProject10(nil, w, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
+		for _, p := range f.Projects {
+			buildProject10(nil, f, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
 		}
 
 		close(errCh)
@@ -105,15 +105,15 @@ func getExtensions(filenames []string) []fabricate.Extension {
 	return ext
 }
 
-func buildProject10(wg *sync.WaitGroup, w *fabricate.Workspace, p *fabricate.Project, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool, errCh chan<- error) {
+func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Project, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool, errCh chan<- error) {
 	if wg != nil {
 		defer wg.Done()
 	}
 	c := fabricate.Container2{
 		Project:                  *p,
-		Env:                      w.Env,
-		Executors:                w.Executors,
-		AllowConcurrentExecution: w.AllowConcurrentExecution,
+		Env:                      f.Env,
+		Executors:                f.Executors,
+		AllowConcurrentExecution: f.AllowConcurrentExecution,
 		Extensions:               getExtensions(p.Extensions),
 	}
 
@@ -195,9 +195,7 @@ func main() {
 	}
 
 	m := fabricate.Fabricate{
-		Workspace: fabricate.Workspace{
-			AllowConcurrentExecution: true,
-		},
+		AllowConcurrentExecution: true,
 	}
 	if content, err := os.ReadFile(config); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
@@ -211,12 +209,12 @@ func main() {
 
 	switch m.Version {
 	case "1.0":
-		if !build10(&m.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade) {
-			if err := runHooks("failed", m.Workspace.Hooks); err != nil {
+		if !build10(&m, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade) {
+			if err := runHooks("failed", m.Hooks); err != nil {
 				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 				exit(2)
 			}
-			if err := runHooks("always", m.Workspace.Hooks); err != nil {
+			if err := runHooks("always", m.Hooks); err != nil {
 				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 				exit(2)
 			}
@@ -226,11 +224,11 @@ func main() {
 		fmt.Fprintf(os.Stderr, "err: unsupported version: %s\n", m.Version)
 		exit(1)
 	}
-	if err := runHooks("success", m.Workspace.Hooks); err != nil {
+	if err := runHooks("success", m.Hooks); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		exit(2)
 	}
-	if err := runHooks("always", m.Workspace.Hooks); err != nil {
+	if err := runHooks("always", m.Hooks); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		exit(2)
 	}
