@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sync"
 
 	"git.sr.ht/~klahr/fabricate/fabricate"
@@ -69,6 +70,40 @@ func build10(w *fabricate.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, 
 	}
 }
 
+func getExtensions(filenames []string) []fabricate.Extension {
+	var ext []fabricate.Extension
+
+	for _, e := range filenames {
+		var filename string
+		if fabricate.IsFileExists(e) {
+			filename = e
+		} else {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+				exit(1)
+			}
+			f := filepath.Join(home, ".config/fabricate/extensions", e)
+			if fabricate.IsFileExists(f) {
+				filename = f
+			}
+		}
+		if content, err := os.ReadFile(filename); err != nil {
+			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+			exit(1)
+		} else {
+			var ex fabricate.Extension
+			if err := yaml.Unmarshal([]byte(content), &ex); err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+				exit(1)
+			}
+			ext = append(ext, ex)
+		}
+	}
+
+	return ext
+}
+
 func buildProject10(wg *sync.WaitGroup, w *fabricate.Workspace, p *fabricate.Project, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool, errCh chan<- error) {
 	if wg != nil {
 		defer wg.Done()
@@ -78,6 +113,7 @@ func buildProject10(wg *sync.WaitGroup, w *fabricate.Workspace, p *fabricate.Pro
 		Env:                      w.Env,
 		Executors:                w.Executors,
 		AllowConcurrentExecution: w.AllowConcurrentExecution,
+		Extensions:               getExtensions(p.Extensions),
 	}
 
 	defer c.Shutdown()
@@ -176,7 +212,6 @@ func main() {
 		}
 	default:
 		fmt.Fprintf(os.Stderr, "err: unsupported version: %s\n", m.Version)
-		fmt.Print("FAILED")
 		exit(1)
 	}
 	exit(0)

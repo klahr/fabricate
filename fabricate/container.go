@@ -24,6 +24,7 @@ type Container2 struct {
 	Env                      map[string]string
 	AllowConcurrentExecution bool
 	Executors                []Executor
+	Extensions               []Extension
 	outputDirectory          string
 }
 
@@ -78,12 +79,11 @@ func (c *Container2) Create() error {
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	/*	for _, e := range *ext {
-			for k, v := range e.Env {
-				c.env = append(c.env, fmt.Sprintf("%s=%s", k, v))
-			}
+	for _, e := range c.Extensions {
+		for k, v := range e.Env {
+			env = append(env, fmt.Sprintf("%s=%s", k, v))
 		}
-	*/
+	}
 
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
 		Image:      c.Project.Image,
@@ -133,9 +133,9 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		if !ignoreDefaultPackages {
 			packages = append(packages, GetPackageManagerDefaultPackages(packageManager)...)
 		}
-		/*for _, e := range *c.ext {
+		for _, e := range c.Extensions {
 			packages = append(packages, e.Packages...)
-		}*/
+		}
 		packages = append(packages, c.Project.Packages...)
 		if len(packages) > 0 {
 			if command, err := GetPackageManagerInstallCommand(packageManager, packages); err != nil {
@@ -154,12 +154,11 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 			commands = append(commands, []string{"git", "clone", r.Uri})
 		}
 	}
-	/*
-		var extSource strings.Builder
-		for _, e := range *c.ext {
-			extSource.WriteString(e.Source + "\n")
-		}
-	*/
+
+	var extSource strings.Builder
+	for _, e := range c.Extensions {
+		extSource.WriteString(e.Source + "\n")
+	}
 
 	for _, s := range c.Project.Pipeline {
 		/*if !ArrayContains(runSteps, k) {
@@ -173,7 +172,7 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 			}
 		}
 		var sb strings.Builder
-		//sb.WriteString(extSource.String())
+		sb.WriteString(extSource.String())
 		sb.WriteString(strings.Join(trimmed, " && "))
 		commands = append(commands, []string{"/bin/bash", "-xc", sb.String()})
 	}
