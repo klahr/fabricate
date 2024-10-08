@@ -42,9 +42,8 @@ type Repository struct {
 }
 
 type Project struct {
-	Name        string `yaml:"name"`
-	Description string `yaml:"description"`
-	Image       string `yaml:"image"`
+	Name  string `yaml:"name"`
+	Image string `yaml:"image"`
 	//Executor     string                `yaml:"executor"`
 	Packages     []string              `yaml:"packages"`
 	Repositories map[string]Repository `yaml:"repositories"`
@@ -64,7 +63,6 @@ type BuildStep struct {
 }
 
 type Workspace struct {
-	Description              string            `yaml:"description"`
 	Projects                 []Project         `yaml:"projects"`
 	Executors                []Executor        `yaml:"executors"`
 	Env                      map[string]string `yaml:"env"`
