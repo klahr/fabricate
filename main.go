@@ -151,9 +151,12 @@ func runHooks(when string, hooks []fabricate.Hook) error {
 }
 
 func exit(code int) {
-	if code != 0 {
+	switch code {
+	case 1:
 		fmt.Print("FAILED")
-	} else {
+	case 2:
+		fmt.Print("ALERT")
+	default:
 		fmt.Print("SUCCESS")
 	}
 	os.Exit(code)
@@ -209,11 +212,27 @@ func main() {
 	switch m.Version {
 	case "1.0":
 		if !build10(&m.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade) {
+			if err := runHooks("failed", m.Workspace.Hooks); err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+				exit(2)
+			}
+			if err := runHooks("always", m.Workspace.Hooks); err != nil {
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+				exit(2)
+			}
 			exit(1)
 		}
 	default:
 		fmt.Fprintf(os.Stderr, "err: unsupported version: %s\n", m.Version)
 		exit(1)
+	}
+	if err := runHooks("success", m.Workspace.Hooks); err != nil {
+		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+		exit(2)
+	}
+	if err := runHooks("always", m.Workspace.Hooks); err != nil {
+		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+		exit(2)
 	}
 	exit(0)
 
