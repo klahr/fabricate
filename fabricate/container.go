@@ -14,7 +14,6 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
 )
 
 type Container2 struct {
@@ -40,7 +39,14 @@ func (c *Container2) Create() error {
 	if err != nil {
 		return err
 	}
-	io.Copy(os.Stdout, reader)
+	defer reader.Close()
+
+	prefixWriter := &PrefixedWriter{
+		writer: os.Stdout,
+		prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
+	}
+
+	io.Copy(prefixWriter, reader)
 
 	if c.outputDirectory, err = filepath.Abs(c.Project.Artifacts.OutputDirectory); err != nil {
 		return err
@@ -217,9 +223,12 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		}
 		defer execResp.Close()
 
-		if _, err := stdcopy.StdCopy(os.Stdout, os.Stderr, execResp.Reader); err != nil {
-			return err
+		prefixWriter := &PrefixedWriter{
+			writer: os.Stdout,
+			prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
 		}
+
+		io.Copy(prefixWriter, execResp.Reader)
 
 		inspectResp, err := c.cli.ContainerExecInspect(c.ctx, execID.ID)
 		if err != nil {
