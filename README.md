@@ -17,22 +17,21 @@ A simple build system using Docker. This example fetches the source code for zli
 ```yaml
 # samples/zlib.yaml
 version: 1.0
-workspace:
-  projects:
-    - name: zlib
-      image: debian
-      repositories:
-        - uri: https://github.com/madler/zlib.git
-      pipeline:
-        build:
-          source: |
-            cd zlib
-            ./configure
-             make -j8
-      artifacts:
-        output-directory: build/zlib
-        files:
-          - source: zlib/libz.so
+projects:
+  - name: zlib
+    image: debian
+    repositories:
+      - uri: https://github.com/madler/zlib.git
+    pipeline:
+      build:
+        source: |
+          cd zlib
+          ./configure
+           make -j8
+    artifacts:
+      output-directory: build/zlib
+      files:
+        - source: zlib/libz.so
 ```
 ```bash
 $ fabricate --config samples/zlib.yaml
@@ -65,10 +64,14 @@ $ sudo make install
 **Example**
 Create a file and name it `fabricate.yaml`.
 ```yaml
-image: archlinux
-pipeline:
-  run: |
-    echo "Hello, world!"
+version: 1.0
+projects:
+  - name: Hello World
+    image: archlinux
+    pipeline:
+      run:
+        source: |
+          echo "Hello, world!"
 ```
 Run `fabricate` in the same folder as `fabricate.yaml` (or use `--config <FILENAME>`).
 ```bash
@@ -83,7 +86,7 @@ Copies specified artifacts to the defined `output-directory`. The `target-direct
 ```yaml
 artifacts:
   output-directory: build
-  items:
+  files:
     - source: repo-a/lib/liba.so
       target-directory: lib
     - source: repo-b/bin/b
@@ -108,10 +111,10 @@ extensions:
 Sends an HTTP POST request to the specified URL. Supports the following build result options: `always`, `failed`, and `success`.
 ```yaml
 hooks:
-- when: success
-  url: http://localhost:8010/success
-- when: failed
-  url: http://localhost:8010/failed
+  - when: success
+    url: http://localhost:8010/success
+  - when: failed
+    url: http://localhost:8010/failed
 ```
 
 ### `image`
@@ -124,37 +127,41 @@ image: archlinux
 Mount file or folders in container environment.
 ```yaml
 mounts:
-- source: file.json
-  target: /root/file.json
+  - source: file.json
+    target: /root/file.json
 ```
 
 ### `packages`
 Defines a list of software packages to be installed in the container environment. 
 ```yaml
 packages:
-- clang
-- cmake
+  - clang
+  - cmake
 ```
 
 ### `pipeline`
 Specifies the sequence of steps executed during the build process. Each step in the pipeline represents a phase of the build, from initialization to compilation. This allows for a structured approach to building software, ensuring tasks are performed in the correct order. For example, you can include steps for setting up the environment, configuring the build, and compiling the code.
 ```yaml
 pipeline:
-  init: |
-    echo "Starting build"
-  build: |
-    mkdir build
-    cd build
-    cmake ..
-    make -j8
+  init:
+    source: |
+      echo "Starting build"
+  build:
+    source: |
+      mkdir build
+      cd build
+      cmake ..
+      make -j8
 ```
 
 ### `repositories`
 Specifies a list of Git repositories to be cloned as part of the build process. These repositories can contain source code, dependencies, or other resources required for the build.
 ```yaml
 repositories:
-- https://git.sr.ht/~user/repo-a
-- https://git.sr.ht/~user/repo-b
+  - uri: https://git.sr.ht/~user/repo-a
+  - uri: https://hg.sr.ht/~user/repo-b
+    ref: develop
+    vcs: mercurial
 ```
 
 ## Extensions
@@ -162,7 +169,7 @@ Extensions are used to keep the original build script clean.
 ```yaml
 # Extension: hello-world.ext.yaml
 packages:
-- cowsay
+  - cowsay
 env:
   HELLO_WORLD: Hello, world!
 source: |
@@ -174,16 +181,17 @@ source: |
 # Build script: fabricate.yaml
 image: archlinux
 extensions:
-- hello-world.ext.yaml
+  - hello-world.ext.yaml
 pipeline:
-  run: |
-    HelloWorld
+  run:
+    source: |
+      HelloWorld
 ```
 
 ## License
-This project is licensed under the terms of the [GNU General Public License v2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html).
+This project is licensed under the terms of the [GNU Affero General Public License v3.0 or later](https://www.gnu.org/licenses/agpl-3.0.en.html).
 
-You should have received a copy of the GNU General Public License along with this project. If not, see [https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html).
+You should have received a copy of the GNU Affero General Public License along with this project. If not, see [https://www.gnu.org/licenses/](https://www.gnu.org/licenses/).
 
 ## Maintainers
 [~klahr](https://sr.ht/~klahr)
