@@ -37,8 +37,8 @@ type Executor struct {
 
 type Repository struct {
 	Uri string `yaml:"uri"`
-	//Ref string `yaml:"ref"`
-	//Vcs string `yaml:"vcs"`
+	Ref string `yaml:"ref"`
+	Vcs string `yaml:"vcs"`
 }
 
 type Project struct {

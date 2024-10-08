@@ -148,11 +148,20 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 	}
 
 	if len(c.Project.Repositories) > 0 {
-		commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
-
 		for _, r := range c.Project.Repositories {
-			// TODO: ref and vcs.
-			commands = append(commands, []string{"git", "clone", r.Uri})
+			switch r.Vcs {
+			case "mercurial":
+				commands = append(commands, []string{"hg", "clone", r.Uri})
+				if r.Ref != "" {
+					commands = append(commands, []string{"hg", "update", r.Ref})
+				}
+			default:
+				commands = append(commands, []string{"git", "config", "--global", "core.sshCommand", "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"})
+				commands = append(commands, []string{"git", "clone", r.Uri})
+				if r.Ref != "" {
+					commands = append(commands, []string{"git", "checkout", r.Ref})
+				}
+			}
 		}
 	}
 
