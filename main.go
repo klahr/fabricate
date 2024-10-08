@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sync"
 
 	"git.sr.ht/~klahr/fabricate/fabricate"
 	"gopkg.in/yaml.v3"
@@ -29,26 +30,69 @@ func onVersion() {
 	return nil
 }*/
 
-func build10(w *fabricate.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
-	for _, p := range w.Projects {
-		c := fabricate.Container2{
-			Project:                  p,
-			Env:                      w.Env,
-			Executors:                w.Executors,
-			AllowConcurrentExecution: w.AllowConcurrentExecution,
+func build10(w *fabricate.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) bool {
+	if w.AllowConcurrentExecution {
+		var wg sync.WaitGroup
+		errCh := make(chan error, 2)
+		for _, p := range w.Projects {
+			wg.Add(1)
+			go buildProject10(&wg, w, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
+		}
+		wg.Wait()
+
+		close(errCh)
+
+		ok := true
+		for err := range errCh {
+			if err != nil {
+				ok = false
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+			}
+		}
+		return ok
+	} else {
+		errCh := make(chan error, 2)
+		for _, p := range w.Projects {
+			buildProject10(nil, w, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
 		}
 
-		defer c.Shutdown()
+		close(errCh)
 
-		if err := c.Create(); err != nil {
-			return err
+		ok := true
+		for err := range errCh {
+			if err != nil {
+				ok = false
+				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
+			}
 		}
-
-		if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
-			return err
-		}
+		return ok
 	}
-	return nil
+}
+
+func buildProject10(wg *sync.WaitGroup, w *fabricate.Workspace, p *fabricate.Project, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool, errCh chan<- error) {
+	if wg != nil {
+		defer wg.Done()
+	}
+	c := fabricate.Container2{
+		Project:                  *p,
+		Env:                      w.Env,
+		Executors:                w.Executors,
+		AllowConcurrentExecution: w.AllowConcurrentExecution,
+	}
+
+	defer c.Shutdown()
+
+	if err := c.Create(); err != nil {
+		errCh <- err
+		return
+	}
+
+	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
+		errCh <- err
+		return
+	}
+
+	errCh <- nil
 }
 
 func runHooks(when string, hooks []fabricate.Hook) error {
@@ -67,6 +111,15 @@ func runHooks(when string, hooks []fabricate.Hook) error {
 		}
 	}
 	return nil
+}
+
+func exit(code int) {
+	if code != 0 {
+		fmt.Print("FAILED")
+	} else {
+		fmt.Print("SUCCESS")
+	}
+	os.Exit(code)
 }
 
 func main() {
@@ -98,30 +151,31 @@ func main() {
 
 	if version {
 		onVersion()
-		os.Exit(0)
+		exit(0)
 	}
 
 	var m fabricate.Fabricate
 	if content, err := os.ReadFile(config); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
-		os.Exit(1)
+		exit(1)
 	} else {
 		if err := yaml.Unmarshal([]byte(content), &m); err != nil {
 			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
-			os.Exit(1)
+			exit(1)
 		}
 	}
 
 	switch m.Version {
 	case "1.0":
-		if err := build10(&m.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
-			fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
-			os.Exit(1)
+		if !build10(&m.Workspace, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade) {
+			exit(1)
 		}
 	default:
 		fmt.Fprintf(os.Stderr, "err: unsupported version: %s\n", m.Version)
-		os.Exit(1)
+		fmt.Print("FAILED")
+		exit(1)
 	}
+	exit(0)
 
 	/*
 		var ext []fabricate.Extension
