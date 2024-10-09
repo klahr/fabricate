@@ -23,8 +23,7 @@ projects:
     repositories:
       - uri: https://github.com/madler/zlib.git
     pipeline:
-      build:
-        source: |
+      - source: |
           cd zlib
           ./configure
            make -j8
@@ -69,8 +68,7 @@ projects:
   - name: Hello World
     image: archlinux
     pipeline:
-      run:
-        source: |
+      - source: |
           echo "Hello, world!"
 ```
 Run `fabricate` in the same folder as `fabricate.yaml` (or use `--config <FILENAME>`).
@@ -160,10 +158,10 @@ Specifies the sequence of steps executed during the build process. Each step in 
 projects:
   - name: Hello World
     pipeline:
-      init:
+      - name: Init
         source: |
           echo "Starting build"
-      build:
+      - name: Build
         source: |
           mkdir build
           cd build
@@ -205,8 +203,7 @@ projects:
     extensions:
       - hello-world.ext.yaml
     pipeline:
-      run:
-        source: |
+      - source: |
           HelloWorld
 ```
 

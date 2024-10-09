@@ -1,0 +1,18 @@
+# Unity Extension
+# ---------------
+source: |
+  Unity_ActivateLicense() {
+    echo "$UNITY_USERNAME"
+    echo "$UNITY_PASSWORD"
+    echo "$UNITY_SERIAL"
+    unity-editor -batchmode -nographics -quit -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD" -serial "$UNITY_SERIAL"
+  }
+
+  Unity_CreateProject() {
+    local name=$1
+    unity-editor -batchmode -nographics -quit -createProject "$name"
+  }
+
+  Unity_ReturnLicense() {
+    unity-editor -batchmode -nographics -quit -returnlicense -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD"
+  }

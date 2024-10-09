@@ -51,12 +51,13 @@ type Project struct {
 	Extensions   []string          `yaml:"extensions"`
 	Env          map[string]string `yaml:"env"`
 	//Secrets      map[string]Secret     `yaml:"secrets"`
-	Pipeline  map[string]BuildStep `yaml:"pipeline"`
-	Artifacts Artifacts            `yaml:"artifacts"`
-	Mounts    []Mount              `yaml:"mounts"`
+	Pipeline  []BuildStep `yaml:"pipeline"`
+	Artifacts Artifacts   `yaml:"artifacts"`
+	Mounts    []Mount     `yaml:"mounts"`
 }
 
 type BuildStep struct {
+	Name string `yaml:"name"`
 	//Timeout    int    `yaml:"timeout"`
 	//Retries    int    `yaml:"retries"`
 	//RetryDelay int    `yaml:"retry-delay"`
