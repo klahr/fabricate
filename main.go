@@ -111,9 +111,11 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 
 	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		errCh <- err
+		fmt.Printf("[%s]: FAILED\n", p.Name)
 		return
 	}
 
+	fmt.Printf("[%s]: SUCCESS\n", p.Name)
 	errCh <- nil
 }
 

@@ -38,6 +38,14 @@ func (c *Container2) Create() error {
 		return err
 	}
 
+	c.cli.NegotiateAPIVersion(context.Background())
+
+	if info, err := c.cli.Info(context.Background()); err != nil {
+		return err
+	} else {
+		fmt.Printf("[%s]: Connected to Docker daemon: %s\n", c.Project.Name, info.Name)
+	}
+
 	reader, err := c.cli.ImagePull(c.ctx, c.Project.Image, image.PullOptions{})
 	if err != nil {
 		return err

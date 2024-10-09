@@ -27,6 +27,7 @@ type Secret struct {
 }
 
 type Executor struct {
+	Name    string  `yaml:"name"`
 	Cpus    float32 `yaml:"cpus"`
 	Memory  string  `yaml:"memory"`
 	Host    string  `yaml:"host"`
