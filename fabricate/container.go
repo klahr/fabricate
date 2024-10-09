@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/docker/distribution/uuid"
 	"github.com/docker/docker/api/types/container"
@@ -28,9 +29,24 @@ type Container2 struct {
 	Executors                []Executor
 	Extensions               []Extension
 	outputDirectory          string
+	timer                    time.Time
+}
+
+func (c *Container2) getPrefix() string {
+	return fmt.Sprintf("%s [%s]: ", c.GetElapsedTimef(), c.Project.Name)
+}
+
+func (c *Container2) GetElapsedTimef() string {
+	elapsed := time.Since(c.timer)
+	hours := int(elapsed.Hours())
+	minutes := int(elapsed.Minutes()) % 60
+	seconds := int(elapsed.Seconds()) % 60
+	milliseconds := int(elapsed.Milliseconds()) % 1000
+	return fmt.Sprintf("%02d:%02d:%02d.%03d", hours, minutes, seconds, milliseconds)
 }
 
 func (c *Container2) Create() error {
+	c.timer = time.Now()
 	c.ctx = context.Background()
 	var err error
 
@@ -43,7 +59,7 @@ func (c *Container2) Create() error {
 	if info, err := c.cli.Info(context.Background()); err != nil {
 		return err
 	} else {
-		fmt.Printf("[%s]: Connected to Docker daemon: %s\n", c.Project.Name, info.Name)
+		fmt.Printf("%s [%s]: Connected to Docker daemon: %s\n", c.GetElapsedTimef(), c.Project.Name, info.Name)
 	}
 
 	reader, err := c.cli.ImagePull(c.ctx, c.Project.Image, image.PullOptions{})
@@ -54,9 +70,8 @@ func (c *Container2) Create() error {
 
 	prefixWriter := &PrefixedWriter{
 		writer: os.Stdout,
-		prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
+		prefix: c.getPrefix(),
 	}
-
 	io.Copy(prefixWriter, reader)
 
 	if c.outputDirectory, err = filepath.Abs(c.Project.Artifacts.OutputDirectory); err != nil {
@@ -245,12 +260,12 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 
 		stdoutWriter := &PrefixedWriter{
 			writer: os.Stdout,
-			prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
+			prefix: c.getPrefix(),
 		}
 
 		stderrWriter := &PrefixedWriter{
 			writer: os.Stderr,
-			prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
+			prefix: c.getPrefix(),
 		}
 
 		_, err = stdcopy.StdCopy(stdoutWriter, stderrWriter, execResp.Reader)
