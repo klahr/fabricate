@@ -15,6 +15,7 @@ import (
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 type Container2 struct {
@@ -234,12 +235,20 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		}
 		defer execResp.Close()
 
-		prefixWriter := &PrefixedWriter{
+		stdoutWriter := &PrefixedWriter{
 			writer: os.Stdout,
 			prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
 		}
 
-		io.Copy(prefixWriter, execResp.Reader)
+		stderrWriter := &PrefixedWriter{
+			writer: os.Stderr,
+			prefix: fmt.Sprintf("[%s]: ", c.Project.Name),
+		}
+
+		_, err = stdcopy.StdCopy(stdoutWriter, stderrWriter, execResp.Reader)
+		if err != nil {
+			return err
+		}
 
 		inspectResp, err := c.cli.ContainerExecInspect(c.ctx, execID.ID)
 		if err != nil {

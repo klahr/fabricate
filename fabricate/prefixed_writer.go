@@ -13,12 +13,15 @@ type PrefixedWriter struct {
 }
 
 func (p *PrefixedWriter) Write(data []byte) (int, error) {
-	lines := strings.Split(string(data), "\n")
+	lines := strings.SplitAfter(string(data), "\n")
 	for _, line := range lines {
 		if len(line) > 0 {
-			_, err := fmt.Fprintf(p.writer, "%s%s\n", p.prefix, cleanUpString(line))
-			if err != nil {
-				return 0, err
+			cleanedLine := cleanUpString(line)
+			if len(cleanedLine) > 0 {
+				_, err := fmt.Fprintf(p.writer, "%s%s\n", p.prefix, cleanedLine)
+				if err != nil {
+					return 0, err
+				}
 			}
 		}
 	}
