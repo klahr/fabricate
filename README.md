@@ -84,13 +84,15 @@ This will print `Hello, world!` to the screen. See more advanced examples in the
 ### `artifacts`
 Copies specified artifacts to the defined `output-directory`. The `target-directory` is optional and will be relative to the `output-directory`. The `source` can also refer to a directory.
 ```yaml
-artifacts:
-  output-directory: build
-  files:
-    - source: repo-a/lib/liba.so
-      target-directory: lib
-    - source: repo-b/bin/b
-      target-directory: bin
+projects:
+  - name: Hello World
+    artifacts:
+      output-directory: build
+      files:
+        - source: repo-a/lib/liba.so
+          target-directory: lib
+        - source: repo-b/bin/b
+          target-directory: bin
 ```
 
 ### `env`
@@ -99,12 +101,19 @@ Environment variables can be accessed in the `pipeline` by using `$MY_VAR_HELLO`
 env:
   MY_VAR_HELLO: hello
   MY_VAR_WORLD: world
+
+projects:
+  - name: Hello World
+    env:
+      MY_PROJECT_VAR: hello world
 ```
 
 ### `extensions`
 ```yaml
-extensions:
-- extensions/android-35.yml
+projects:
+  - name: Hello World
+    extensions:
+      - extensions/android-35.yml
 ```
 
 ### `hooks`
@@ -120,48 +129,58 @@ hooks:
 ### `image`
 Specifies the Docker image to use for the build.
 ```yaml
-image: archlinux
+projects:
+  - name: Hello World
+    image: archlinux
 ```
 
 ### `mounts`
 Mount file or folders in container environment.
 ```yaml
-mounts:
-  - source: file.json
-    target: /root/file.json
+projects:
+  - name: Hello World
+    mounts:
+      - source: file.json
+        target: /root/file.json
 ```
 
 ### `packages`
 Defines a list of software packages to be installed in the container environment. 
 ```yaml
-packages:
-  - clang
-  - cmake
+projects:
+  - name: Hello World
+    packages:
+      - clang
+      - cmake
 ```
 
 ### `pipeline`
 Specifies the sequence of steps executed during the build process. Each step in the pipeline represents a phase of the build, from initialization to compilation. This allows for a structured approach to building software, ensuring tasks are performed in the correct order. For example, you can include steps for setting up the environment, configuring the build, and compiling the code.
 ```yaml
-pipeline:
-  init:
-    source: |
-      echo "Starting build"
-  build:
-    source: |
-      mkdir build
-      cd build
-      cmake ..
-      make -j8
+projects:
+  - name: Hello World
+    pipeline:
+      init:
+        source: |
+          echo "Starting build"
+      build:
+        source: |
+          mkdir build
+          cd build
+          cmake ..
+          make -j8
 ```
 
 ### `repositories`
 Specifies a list of Git repositories to be cloned as part of the build process. These repositories can contain source code, dependencies, or other resources required for the build.
 ```yaml
-repositories:
-  - uri: https://git.sr.ht/~user/repo-a
-  - uri: https://hg.sr.ht/~user/repo-b
-    ref: develop
-    vcs: mercurial
+projects:
+  - name: Hello World
+    repositories:
+      - uri: https://git.sr.ht/~user/repo-a
+      - uri: https://hg.sr.ht/~user/repo-b
+        ref: develop
+        vcs: mercurial
 ```
 
 ## Extensions
@@ -179,13 +198,16 @@ source: |
 ```
 ```yaml
 # Build script: fabricate.yaml
-image: archlinux
-extensions:
-  - hello-world.ext.yaml
-pipeline:
-  run:
-    source: |
-      HelloWorld
+version: 1.0
+projects:
+  - name: Hello World
+    image: archlinux
+    extensions:
+      - hello-world.ext.yaml
+    pipeline:
+      run:
+        source: |
+          HelloWorld
 ```
 
 ## License

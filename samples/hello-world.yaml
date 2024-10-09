@@ -1,13 +1,8 @@
 version: 1.0
-workspace:
-  name: Sample Workspace
-  description: This is a sample workspace
-
-  projects:
-    - name: Hello World
-      image: archlinux
-      pipeline:
-        run:
-          name: Print
-          source: |
-            echo "Hello, world!"
+projects:
+  - name: Hello World
+    image: archlinux
+    pipeline:
+      run:
+        source: |
+          echo "Hello, world!"
