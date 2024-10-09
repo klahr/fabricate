@@ -19,7 +19,7 @@ import (
 	"github.com/docker/docker/pkg/stdcopy"
 )
 
-type Container2 struct {
+type Container struct {
 	ctx                      context.Context
 	cli                      *client.Client
 	resp                     container.CreateResponse
@@ -32,11 +32,11 @@ type Container2 struct {
 	timer                    time.Time
 }
 
-func (c *Container2) getPrefix() string {
-	return fmt.Sprintf("%s [%s]: ", c.GetElapsedTimef(), c.Project.Name)
+func (c *Container) getPrefix() string {
+	return fmt.Sprintf("%s INFO [%s] - ", c.GetElapsedTimef(), c.Project.Name)
 }
 
-func (c *Container2) GetElapsedTimef() string {
+func (c *Container) GetElapsedTimef() string {
 	elapsed := time.Since(c.timer)
 	hours := int(elapsed.Hours())
 	minutes := int(elapsed.Minutes()) % 60
@@ -45,7 +45,7 @@ func (c *Container2) GetElapsedTimef() string {
 	return fmt.Sprintf("%02d:%02d:%02d.%03d", hours, minutes, seconds, milliseconds)
 }
 
-func (c *Container2) Create() error {
+func (c *Container) Create() error {
 	c.timer = time.Now()
 	c.ctx = context.Background()
 	var err error
@@ -59,7 +59,10 @@ func (c *Container2) Create() error {
 	if info, err := c.cli.Info(context.Background()); err != nil {
 		return err
 	} else {
-		fmt.Printf("%s [%s]: Connected to Docker daemon: %s\n", c.GetElapsedTimef(), c.Project.Name, info.Name)
+		fmt.Printf("%s INFO [%s] - Connected to Docker daemon: %s\n", c.GetElapsedTimef(), c.Project.Name, info.Name)
+	}
+	for key, value := range c.Env {
+		fmt.Printf("%s INFO [%s] - %s=%s\n", c.GetElapsedTimef(), c.Project.Name, key, value)
 	}
 
 	reader, err := c.cli.ImagePull(c.ctx, c.Project.Image, image.PullOptions{})
@@ -134,7 +137,7 @@ func (c *Container2) Create() error {
 	return nil
 }
 
-func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	var commands [][]string
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
@@ -285,7 +288,7 @@ func (c *Container2) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 	return nil
 }
 
-func (c *Container2) Shutdown() error {
+func (c *Container) Shutdown() error {
 	defer c.cli.Close()
 	timeout := 2
 	if err := c.cli.ContainerStop(c.ctx, c.resp.ID, container.StopOptions{

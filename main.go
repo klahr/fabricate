@@ -94,9 +94,21 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 	if wg != nil {
 		defer wg.Done()
 	}
-	c := fabricate.Container2{
+	env := make(map[string]string)
+	for key, value := range f.Env {
+		env[key] = value
+	}
+	for key, value := range p.Env {
+		env[key] = value
+	}
+	for _, ext := range getExtensions(p.Extensions) {
+		for key, value := range ext.Env {
+			env[key] = value
+		}
+	}
+	c := fabricate.Container{
 		Project:                  *p,
-		Env:                      f.Env,
+		Env:                      env,
 		Executors:                f.Executors,
 		AllowConcurrentExecution: f.AllowConcurrentExecution,
 		Extensions:               getExtensions(p.Extensions),
@@ -111,11 +123,11 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 
 	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
 		errCh <- err
-		fmt.Printf("%s [%s]: FAILED\n", c.GetElapsedTimef(), p.Name)
+		fmt.Printf("%s INFO [%s] - FAILED\n", c.GetElapsedTimef(), p.Name)
 		return
 	}
 
-	fmt.Printf("%s [%s]: SUCCESS\n", c.GetElapsedTimef(), p.Name)
+	fmt.Printf("%s INFO [%s] - SUCCESS\n", c.GetElapsedTimef(), p.Name)
 	errCh <- nil
 }
 
