@@ -113,9 +113,20 @@ func (c *Container) Create() error {
 		}
 	}
 
+	cmd := []string{"/bin/sh"}
+	if len(mounts) > 0 {
+		cmd = append(cmd, "-xc")
+		var c strings.Builder
+		for _, m := range mounts {
+			c.WriteString("mkdir -p " + filepath.Dir(m.Target) + " && ")
+		}
+		c.WriteString("/bin/sh")
+		cmd = append(cmd, c.String())
+	}
+
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
 		Image:      c.Project.Image,
-		Cmd:        []string{"/bin/sh"},
+		Cmd:        cmd,
 		Tty:        true,
 		WorkingDir: "/workspace",
 		Env:        env,
