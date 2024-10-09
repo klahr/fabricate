@@ -1,13 +1,27 @@
-image: archlinux
-repositories:
-  - https://git.sr.ht/~klahr/fabricate
-packages:
-  - go
-pipeline:
-  build: |
-    cd fabricate
-    make
-artifacts:
-  output-directory: release
-  items:
-    - source: fabricate/bin/fabricate
+version: 1.0
+projects:
+  - name: Fabricate
+    image: archlinux
+    packages:
+      - go
+    repositories:
+      - uri: https://git.sr.ht/~klahr/fabricate
+    pipeline:
+      build_linux:
+        source: |
+          cd fabricate
+          go build -o bin/fabricate main.go
+      build_windows:
+        source: |
+          cd fabricate
+          GOOS=windows GOARCH=amd64 go build -o bin/fabricate.exe main.go
+      build_macos:
+        source: |
+          cd fabricate
+          GOOS=darwin GOARCH=arm64 go build -o bin/fabricate.app main.go
+    artifacts:
+      output-directory: release
+      files:
+        - source: fabricate/bin/fabricate
+        - source: fabricate/bin/fabricate.exe
+        - source: fabricate/bin/fabricate.app
