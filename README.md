@@ -181,6 +181,16 @@ projects:
         vcs: mercurial
 ```
 
+### `secrets`
+Specifies the environment variables whose values should be treated as secrets.
+```yaml
+projects:
+  - name: Hello World
+    secrets:
+      - MY_SECRET
+      - MY_OTHER_SECRET
+```
+
 ## Extensions
 Extensions are used to keep the original build script clean.
 ```yaml

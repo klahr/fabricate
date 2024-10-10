@@ -1,0 +1,33 @@
+version: 1.0
+projects:
+  - name: Nova r8
+    image: archlinux
+    packages:
+      - clang
+      - cmake
+      - go
+      - jansson
+      - openal
+      - sdl2
+    repositories:
+      - uri: https://git.sr.ht/~klahr/nova-r8
+      - uri: https://git.sr.ht/~klahr/nova-r8-cpp
+      - uri: https://git.sr.ht/~klahr/nova-r8-go
+    pipeline:
+      - name: Nova r8
+        source: |
+          mkdir -p nova-r8/build
+          cd nova-r8/build
+          cmake ..
+          make
+          make install
+      - name: Nova r8 C++
+        source: |
+          mkdir -p nova-r8-cpp/build
+          cd nova-r8-cpp/build
+          cmake ..
+          make
+      - name: Nova r8 Go
+        source: |
+          cd nova-r8-go
+          go build
