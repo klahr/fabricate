@@ -188,7 +188,12 @@ projects:
   - name: Hello World
     secrets:
       - MY_SECRET
-      - MY_OTHER_SECRET
+    pipeline:
+      - source: |
+          echo "Secret is: $MY_SECRET"
+```
+```bash
+$ MY_SECRET=secret_value fabricate
 ```
 
 ## Extensions
