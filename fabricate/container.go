@@ -251,6 +251,13 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
+	for _, e := range os.Environ() {
+		kv := strings.SplitN(e, "=", 2)
+		if ArrayContains(c.Project.Secrets, kv[0]) {
+			env = append(env, e)
+		}
+	}
+
 	for _, cmd := range commands {
 		execConfig := container.ExecOptions{
 			Cmd:          cmd,

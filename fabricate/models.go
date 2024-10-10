@@ -50,10 +50,10 @@ type Project struct {
 	Repositories []Repository      `yaml:"repositories"`
 	Extensions   []string          `yaml:"extensions"`
 	Env          map[string]string `yaml:"env"`
-	//Secrets      map[string]Secret     `yaml:"secrets"`
-	Pipeline  []BuildStep `yaml:"pipeline"`
-	Artifacts Artifacts   `yaml:"artifacts"`
-	Mounts    []Mount     `yaml:"mounts"`
+	Secrets      []string          `yaml:"secrets"`
+	Pipeline     []BuildStep       `yaml:"pipeline"`
+	Artifacts    Artifacts         `yaml:"artifacts"`
+	Mounts       []Mount           `yaml:"mounts"`
 }
 
 type BuildStep struct {
