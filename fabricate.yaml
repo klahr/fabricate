@@ -7,15 +7,15 @@ projects:
     repositories:
       - uri: https://git.sr.ht/~klahr/fabricate
     pipeline:
-      build_linux:
+      - name: Build Linux
         source: |
           cd fabricate
           go build -o bin/fabricate main.go
-      build_windows:
+      - name: Build Windows
         source: |
           cd fabricate
           GOOS=windows GOARCH=amd64 go build -o bin/fabricate.exe main.go
-      build_macos:
+      - name: Build macOS
         source: |
           cd fabricate
           GOOS=darwin GOARCH=arm64 go build -o bin/fabricate.app main.go
