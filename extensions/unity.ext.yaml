@@ -2,9 +2,6 @@
 # ---------------
 source: |
   Unity_ActivateLicense() {
-    echo "$UNITY_USERNAME"
-    echo "$UNITY_PASSWORD"
-    echo "$UNITY_SERIAL"
     unity-editor -batchmode -nographics -quit -username "$UNITY_USERNAME" -password "$UNITY_PASSWORD" -serial "$UNITY_SERIAL"
   }
 
