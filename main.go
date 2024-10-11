@@ -17,13 +17,13 @@ func onVersion() {
 	print("0.1.0")
 }
 
-func build10(f *fabricate.Fabricate, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) bool {
+func build10(f *fabricate.Fabricate, args fabricate.Args) bool {
 	if f.AllowConcurrentExecution {
 		var wg sync.WaitGroup
 		errCh := make(chan error, 2)
 		for _, p := range f.Projects {
 			wg.Add(1)
-			go buildProject10(&wg, f, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
+			go buildProject10(&wg, f, &p, args, errCh)
 		}
 		wg.Wait()
 
@@ -40,7 +40,7 @@ func build10(f *fabricate.Fabricate, ignoreDefaultPackages, ignoreSystemUpdate, 
 	} else {
 		errCh := make(chan error, 2)
 		for _, p := range f.Projects {
-			buildProject10(nil, f, &p, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade, errCh)
+			buildProject10(nil, f, &p, args, errCh)
 		}
 
 		close(errCh)
@@ -90,7 +90,7 @@ func getExtensions(filenames []string) []fabricate.Extension {
 	return ext
 }
 
-func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Project, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool, errCh chan<- error) {
+func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Project, args fabricate.Args, errCh chan<- error) {
 	if wg != nil {
 		defer wg.Done()
 	}
@@ -116,12 +116,12 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 
 	defer c.Shutdown()
 
-	if err := c.Create(); err != nil {
+	if err := c.Create(args); err != nil {
 		errCh <- err
 		return
 	}
 
-	if err := c.Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade); err != nil {
+	if err := c.Exec(); err != nil {
 		errCh <- err
 		fmt.Printf("%s INFO [%s] - FAILED\n", c.GetElapsedTimef(), p.Name)
 		return
@@ -162,23 +162,14 @@ func exit(code int) {
 }
 
 func main() {
-	var env fabricate.StringArray
-	flag.Var(&env, "env", "Environment variables.")
-
-	var config string
-	flag.StringVar(&config, "config", "fabricate.yaml", "Configuration file.")
-
-	var version bool
-	flag.BoolVar(&version, "version", false, "Display version.")
-
-	var ignoreDefaultPackages bool
-	flag.BoolVar(&ignoreDefaultPackages, "ignore-default-packages", false, "Ignore default packages.")
-
-	var ignoreSystemUpdate bool
-	flag.BoolVar(&ignoreSystemUpdate, "ignore-system-update", false, "Ignore system update.")
-
-	var ignoreSystemUpgrade bool
-	flag.BoolVar(&ignoreSystemUpgrade, "ignore-system-upgrade", false, "Ignore system upgrade.")
+	var args fabricate.Args
+	flag.Var(&args.Env, "env", "Environment variables.")
+	flag.StringVar(&args.Config, "config", "fabricate.yaml", "Configuration file.")
+	flag.BoolVar(&args.Version, "version", false, "Display version.")
+	flag.BoolVar(&args.IgnoreDefaultPackages, "ignore-default-packages", false, "Ignore default packages.")
+	flag.BoolVar(&args.IgnoreSystemUpdate, "ignore-system-update", false, "Ignore system update.")
+	flag.BoolVar(&args.IgnoreSystemUpgrade, "ignore-system-upgrade", false, "Ignore system upgrade.")
+	flag.BoolVar(&args.NoCachedImage, "no-cached-image", false, "Do not use cached Docker image.")
 
 	/*
 		var steps fabricate.StringArray
@@ -190,7 +181,7 @@ func main() {
 
 	flag.Parse()
 
-	if version {
+	if args.Version {
 		onVersion()
 		exit(0)
 	}
@@ -198,7 +189,7 @@ func main() {
 	m := fabricate.Fabricate{
 		AllowConcurrentExecution: true,
 	}
-	if content, err := os.ReadFile(config); err != nil {
+	if content, err := os.ReadFile(args.Config); err != nil {
 		fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 		exit(1)
 	} else {
@@ -210,7 +201,7 @@ func main() {
 
 	switch m.Version {
 	case "1.0":
-		if !build10(&m, ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade) {
+		if !build10(&m, args) {
 			if err := runHooks("failed", m.Hooks); err != nil {
 				fmt.Fprintf(os.Stderr, "err: %s\n", err.Error())
 				exit(2)

@@ -47,7 +47,7 @@ func (c *Container) GetElapsedTimef() string {
 	return fmt.Sprintf("%02d:%02d:%02d.%03d", hours, minutes, seconds, milliseconds)
 }
 
-func (c *Container) Create() error {
+func (c *Container) Create(args Args) error {
 	c.timer = time.Now()
 	c.ctx = context.Background()
 	var err error
@@ -104,17 +104,6 @@ func (c *Container) Create() error {
 		}
 	}
 
-	var env []string
-	for k, v := range c.Env {
-		env = append(env, fmt.Sprintf("%s=%s", k, v))
-	}
-
-	for _, e := range c.Extensions {
-		for k, v := range e.Env {
-			env = append(env, fmt.Sprintf("%s=%s", k, v))
-		}
-	}
-
 	cmd := []string{"/bin/sh"}
 	if len(mounts) > 0 {
 		cmd = append(cmd, "-xc")
@@ -133,7 +122,7 @@ func (c *Container) Create() error {
 	}
 
 	var projectImage string
-	if !exists {
+	if !exists || args.NoCachedImage {
 		projectImage = c.Project.Image
 	} else {
 		projectImage = imageName
@@ -143,7 +132,7 @@ func (c *Container) Create() error {
 		Cmd:        cmd,
 		Tty:        true,
 		WorkingDir: "/workspace",
-		Env:        env,
+		Env:        c.getEnv(),
 	}, &container.HostConfig{
 		Mounts: append(mounts, mount.Mount{
 			Type:   mount.TypeBind,
@@ -159,8 +148,8 @@ func (c *Container) Create() error {
 		return err
 	}
 
-	if !exists {
-		c.Setup(false, false, false)
+	if !exists || args.NoCachedImage {
+		c.Setup(args)
 	}
 
 	return nil
@@ -190,6 +179,10 @@ func (c *Container) getHash() string {
 
 	for _, p := range c.Project.Packages {
 		sb.WriteString(p)
+	}
+
+	for _, e := range c.Project.Extensions {
+		sb.WriteString(e)
 	}
 
 	h := md5.New()
@@ -237,19 +230,19 @@ func (c *Container) getEnv() []string {
 	return env
 }
 
-func (c *Container) Setup(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func (c *Container) Setup(args Args) error {
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
 	} else {
 		var commands [][]string
-		if !ignoreSystemUpdate {
+		if !args.IgnoreSystemUpdate {
 			if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
 				return err
 			} else {
 				commands = append(commands, command)
 			}
 		}
-		if !ignoreSystemUpgrade {
+		if !args.IgnoreSystemUpgrade {
 			if command, err := GetPackageManagerUpgradeCommand(packageManager); err != nil {
 				return err
 			} else {
@@ -258,7 +251,7 @@ func (c *Container) Setup(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		}
 
 		var packages []string
-		if !ignoreDefaultPackages {
+		if !args.IgnoreDefaultPackages {
 			packages = append(packages, GetPackageManagerDefaultPackages(packageManager)...)
 		}
 		for _, e := range c.Extensions {
@@ -277,15 +270,17 @@ func (c *Container) Setup(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSyste
 		}
 	}
 
-	imageName := c.getImageName(c.getHash())
-	if err := c.commitContainerAsImage(c.cli, c.resp.ID, imageName); err != nil {
-		return err
+	if !args.NoCachedImage {
+		imageName := c.getImageName(c.getHash())
+		if err := c.commitContainerAsImage(c.cli, c.resp.ID, imageName); err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
-func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+func (c *Container) Exec() error {
 	var commands [][]string
 	if len(c.Project.Repositories) > 0 {
 		for _, r := range c.Project.Repositories {
