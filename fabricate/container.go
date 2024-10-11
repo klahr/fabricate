@@ -259,50 +259,56 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 	}
 
 	for _, cmd := range commands {
-		execConfig := container.ExecOptions{
-			Cmd:          cmd,
-			AttachStdout: true,
-			AttachStderr: true,
-			Tty:          true,
-			WorkingDir:   "/workspace",
-			Env:          env,
-		}
-
-		execID, err := c.cli.ContainerExecCreate(c.ctx, c.resp.ID, execConfig)
-		if err != nil {
-			return err
-		}
-
-		execResp, err := c.cli.ContainerExecAttach(c.ctx, execID.ID, container.ExecStartOptions{})
-		if err != nil {
-			return err
-		}
-		defer execResp.Close()
-
-		stdoutWriter := &PrefixedWriter{
-			writer: os.Stdout,
-			prefix: c.getPrefix(),
-		}
-
-		stderrWriter := &PrefixedWriter{
-			writer: os.Stderr,
-			prefix: c.getPrefix(),
-		}
-
-		_, err = stdcopy.StdCopy(stdoutWriter, stderrWriter, execResp.Reader)
-		if err != nil {
-			return err
-		}
-
-		inspectResp, err := c.cli.ContainerExecInspect(c.ctx, execID.ID)
-		if err != nil {
-			return err
-		}
-
-		if inspectResp.ExitCode != 0 {
-			return fmt.Errorf("command failed with exit code %d: %s", inspectResp.ExitCode, strings.Join(cmd, " "))
-		}
+		c.exec(cmd, env)
 	}
+	return nil
+}
+
+func (c *Container) exec(cmd []string, env []string) error {
+	execConfig := container.ExecOptions{
+		Cmd:          cmd,
+		AttachStdout: true,
+		AttachStderr: true,
+		Tty:          true,
+		WorkingDir:   "/workspace",
+		Env:          env,
+	}
+
+	execID, err := c.cli.ContainerExecCreate(c.ctx, c.resp.ID, execConfig)
+	if err != nil {
+		return err
+	}
+
+	execResp, err := c.cli.ContainerExecAttach(c.ctx, execID.ID, container.ExecStartOptions{})
+	if err != nil {
+		return err
+	}
+	defer execResp.Close()
+
+	stdoutWriter := &PrefixedWriter{
+		writer: os.Stdout,
+		prefix: c.getPrefix(),
+	}
+
+	stderrWriter := &PrefixedWriter{
+		writer: os.Stderr,
+		prefix: c.getPrefix(),
+	}
+
+	_, err = stdcopy.StdCopy(stdoutWriter, stderrWriter, execResp.Reader)
+	if err != nil {
+		return err
+	}
+
+	inspectResp, err := c.cli.ContainerExecInspect(c.ctx, execID.ID)
+	if err != nil {
+		return err
+	}
+
+	if inspectResp.ExitCode != 0 {
+		return fmt.Errorf("command failed with exit code %d: %s", inspectResp.ExitCode, strings.Join(cmd, " "))
+	}
+
 	return nil
 }
 
