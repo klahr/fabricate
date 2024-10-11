@@ -3,6 +3,8 @@ package fabricate
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -124,8 +126,20 @@ func (c *Container) Create() error {
 		cmd = append(cmd, c.String())
 	}
 
+	imageName := c.getImageName(c.getHash())
+	exists, err := c.imageExist(imageName + ":latest")
+	if err != nil {
+		return err
+	}
+
+	var projectImage string
+	if !exists {
+		projectImage = c.Project.Image
+	} else {
+		projectImage = imageName
+	}
 	c.resp, err = c.cli.ContainerCreate(c.ctx, &container.Config{
-		Image:      c.Project.Image,
+		Image:      projectImage,
 		Cmd:        cmd,
 		Tty:        true,
 		WorkingDir: "/workspace",
@@ -145,14 +159,89 @@ func (c *Container) Create() error {
 		return err
 	}
 
+	if !exists {
+		c.Setup(false, false, false)
+	}
+
 	return nil
 }
 
-func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
-	var commands [][]string
+func (c *Container) commitContainerAsImage(cli *client.Client, containerId, imageName string) error {
+	ctx := context.Background()
+
+	if _, err := cli.ContainerCommit(ctx, containerId, container.CommitOptions{
+		Reference: imageName,
+		Comment:   "Created from container " + containerId,
+		Config: &container.Config{
+			Labels: map[string]string{
+				"created_from": containerId,
+			},
+		},
+	}); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (c *Container) getHash() string {
+	var sb strings.Builder
+	sb.WriteString(c.Project.Image)
+
+	for _, p := range c.Project.Packages {
+		sb.WriteString(p)
+	}
+
+	h := md5.New()
+	io.WriteString(h, sb.String())
+	hash := h.Sum(nil)
+
+	return hex.EncodeToString(hash)
+}
+
+func (c *Container) getImageName(hash string) string {
+	return fmt.Sprintf("fabricate.image.%s", hash)
+}
+
+func (c *Container) imageExist(name string) (bool, error) {
+	if images, err := c.cli.ImageList(c.ctx, image.ListOptions{}); err != nil {
+		return false, err
+	} else {
+		for _, i := range images {
+			for _, tag := range i.RepoTags {
+				if tag == name {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
+}
+
+func (c *Container) getEnv() []string {
+	var env []string
+	for k, v := range c.Env {
+		env = append(env, fmt.Sprintf("%s=%s", k, v))
+	}
+
+	for k, v := range c.Project.Env {
+		env = append(env, fmt.Sprintf("%s=%s", k, v))
+	}
+
+	for _, e := range os.Environ() {
+		kv := strings.SplitN(e, "=", 2)
+		if ArrayContains(c.Project.Secrets, kv[0]) {
+			env = append(env, e)
+		}
+	}
+	return env
+}
+
+func (c *Container) Setup(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
 	if packageManager, err := GetPackageManager(&c.ctx, c.resp.ID, c.cli); err != nil {
 		return err
 	} else {
+		var commands [][]string
 		if !ignoreSystemUpdate {
 			if command, err := GetPackageManagerUpdateCommand(packageManager); err != nil {
 				return err
@@ -183,8 +272,21 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 				commands = append(commands, command)
 			}
 		}
+		for _, cmd := range commands {
+			c.exec(cmd)
+		}
 	}
 
+	imageName := c.getImageName(c.getHash())
+	if err := c.commitContainerAsImage(c.cli, c.resp.ID, imageName); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystemUpgrade bool) error {
+	var commands [][]string
 	if len(c.Project.Repositories) > 0 {
 		for _, r := range c.Project.Repositories {
 			switch r.Vcs {
@@ -242,36 +344,20 @@ func (c *Container) Exec(ignoreDefaultPackages, ignoreSystemUpdate, ignoreSystem
 		commands = append(commands, []string{"/bin/bash", "-xc", fmt.Sprintf("cp -rLf %s %s && chown -R %s:%s %s", a.Source, targetDirectory, uid, gid, targetFile)})
 	}
 
-	var env []string
-	for k, v := range c.Env {
-		env = append(env, fmt.Sprintf("%s=%s", k, v))
-	}
-
-	for k, v := range c.Project.Env {
-		env = append(env, fmt.Sprintf("%s=%s", k, v))
-	}
-
-	for _, e := range os.Environ() {
-		kv := strings.SplitN(e, "=", 2)
-		if ArrayContains(c.Project.Secrets, kv[0]) {
-			env = append(env, e)
-		}
-	}
-
 	for _, cmd := range commands {
-		c.exec(cmd, env)
+		c.exec(cmd)
 	}
 	return nil
 }
 
-func (c *Container) exec(cmd []string, env []string) error {
+func (c *Container) exec(cmd []string) error {
 	execConfig := container.ExecOptions{
 		Cmd:          cmd,
 		AttachStdout: true,
 		AttachStderr: true,
 		Tty:          true,
 		WorkingDir:   "/workspace",
-		Env:          env,
+		Env:          c.getEnv(),
 	}
 
 	execID, err := c.cli.ContainerExecCreate(c.ctx, c.resp.ID, execConfig)

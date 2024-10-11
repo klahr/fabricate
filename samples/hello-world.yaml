@@ -2,6 +2,8 @@ version: 1.0
 projects:
   - name: Hello World
     image: archlinux
+    packages:
+      - cowsay
     pipeline:
       - source: |
-          echo "Hello, world!"
+          cowsay "Hello, world!"
