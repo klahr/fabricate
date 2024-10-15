@@ -116,10 +116,11 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 
 	if args.KeepRunning {
 		defer func() {
-			password := "password"
+			password := fabricate.GetRandomString(6)
 			fmt.Printf("%s INFO [%s] - Connect to container: root@localhost -p %d (password: %s)\n", c.GetElapsedTimef(), p.Name, c.SshPort, password)
 			fmt.Printf("%s INFO [%s] - Terminate container: docker rm -f %s\n", c.GetElapsedTimef(), p.Name, c.GetId())
-			go c.StartSshServer(password)
+			c.StartSshServer(password)
+			c.Shutdown()
 		}()
 	} else {
 		defer c.Shutdown()

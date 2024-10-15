@@ -431,7 +431,6 @@ func (c *Container) StartSshServer(password string) error {
 	commands = append(commands, []string{"/bin/sh", "-c", "sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config"})
 	commands = append(commands, []string{"/bin/sh", "-c", "sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config"})
 	commands = append(commands, []string{"/bin/sh", "-c", "sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication no/' /etc/ssh/sshd_config"})
-	commands = append(commands, []string{"/bin/sh", "-c", "echo 'AuthorizedKeysFile /dev/null' >> /etc/ssh/sshd_config"})
 	commands = append(commands, []string{"/bin/sh", "-c", "ssh-keygen -A"})
 	commands = append(commands, []string{"/bin/sh", "-c", "/usr/sbin/sshd -D"})
 

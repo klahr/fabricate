@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package fabricate
 
-import "os"
+import (
+	"os"
+	"time"
+
+	"golang.org/x/exp/rand"
+)
+
+func GetRandomString(n int) string {
+	const letterBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	var result = make([]byte, n)
+
+	rand.Seed(uint64(time.Now().Unix()))
+
+	for i := 0; i < n; i++ {
+		result[i] = letterBytes[rand.Intn(len(letterBytes))]
+	}
+
+	return string(result)
+}
 
 func ArrayContains(a []string, str string) bool {
 	for _, s := range a {
