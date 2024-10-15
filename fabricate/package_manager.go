@@ -158,5 +158,5 @@ func cleanUpString(s string) string {
 			return r
 		}
 		return -1
-	}, strings.TrimSpace(s))
+	}, s)
 }
