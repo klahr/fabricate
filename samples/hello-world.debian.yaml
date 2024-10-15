@@ -1,0 +1,10 @@
+version: 1.0
+projects:
+  - name: Hello World
+    image: debian
+    packages:
+      - cowsay
+    pipeline:
+      - source: |
+          export PATH=$PATH:/usr/games
+          cowsay "Hello, world!"

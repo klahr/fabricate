@@ -144,10 +144,10 @@ func GetPackageManagerDefaultPackages(pm string) []string {
 		fallthrough
 	case "zypper":
 		fallthrough
-	case "emerge":
-		fallthrough
 	case "xbps":
 		return []string{"git", "make", "gcc", "openssh"}
+	case "emerge":
+		return []string{"dev-vcs/git", "net-misc/openssh"}
 	}
 	return []string{}
 }

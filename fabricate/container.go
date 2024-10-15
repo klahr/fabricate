@@ -201,6 +201,14 @@ func (c *Container) getHash() string {
 		sb.WriteString(e)
 	}
 
+	for _, e := range c.Project.Env {
+		sb.WriteString(e)
+	}
+
+	for _, e := range c.Env {
+		sb.WriteString(e)
+	}
+
 	h := md5.New()
 	io.WriteString(h, sb.String())
 	hash := h.Sum(nil)
