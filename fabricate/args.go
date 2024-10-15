@@ -8,4 +8,5 @@ type Args struct {
 	IgnoreSystemUpdate    bool
 	IgnoreSystemUpgrade   bool
 	NoCachedImage         bool
+	KeepRunning           bool
 }

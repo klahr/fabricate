@@ -34,7 +34,11 @@ type Container struct {
 	Extensions               []Extension
 	outputDirectory          string
 	timer                    time.Time
-	sshPort                  int
+	SshPort                  int
+}
+
+func (c *Container) GetId() string {
+	return c.resp.ID[:12]
 }
 
 func (c *Container) getPrefix() string {
@@ -56,7 +60,7 @@ func (c *Container) Create(args Args) error {
 	if p, err := findFreePort(2222); err != nil {
 		return err
 	} else {
-		c.sshPort = p
+		c.SshPort = p
 	}
 	var err error
 
@@ -150,7 +154,7 @@ func (c *Container) Create(args Args) error {
 			Source: c.outputDirectory,
 			Target: "/output-directory",
 		}),
-		PortBindings: nat.PortMap{"22/tcp": []nat.PortBinding{{HostIP: "0.0.0.0", HostPort: strconv.FormatInt(int64(c.sshPort), 10)}}},
+		PortBindings: nat.PortMap{"22/tcp": []nat.PortBinding{{HostIP: "0.0.0.0", HostPort: strconv.FormatInt(int64(c.SshPort), 10)}}},
 	}, nil, nil, fmt.Sprintf("fabricate.%s", uuid.Generate().String()))
 	if err != nil {
 		return err
@@ -205,7 +209,7 @@ func (c *Container) getHash() string {
 }
 
 func (c *Container) getImageName(hash string) string {
-	return fmt.Sprintf("fabricate.image.%s", hash)
+	return fmt.Sprintf("fabricate.image.%s", hash[:12])
 }
 
 func (c *Container) imageExist(name string) (bool, error) {
@@ -418,9 +422,8 @@ func findFreePort(startPort int) (int, error) {
 	return 0, fmt.Errorf("no available ports found in range")
 }
 
-func (c *Container) StartSshServer() error {
+func (c *Container) StartSshServer(password string) error {
 	var commands [][]string
-	password := "hej"
 
 	commands = append(commands, []string{"/bin/sh", "-c", fmt.Sprintf("echo 'root:%s' | chpasswd", password)})
 	commands = append(commands, []string{"/bin/sh", "-c", "echo 'cd /workspace' >> /root/.profile"})
@@ -430,8 +433,7 @@ func (c *Container) StartSshServer() error {
 	commands = append(commands, []string{"/bin/sh", "-c", "sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication no/' /etc/ssh/sshd_config"})
 	commands = append(commands, []string{"/bin/sh", "-c", "echo 'AuthorizedKeysFile /dev/null' >> /etc/ssh/sshd_config"})
 	commands = append(commands, []string{"/bin/sh", "-c", "ssh-keygen -A"})
-	commands = append(commands, []string{"/bin/sh", "-xc", "/usr/sbin/sshd", "-D"})
-	commands = append(commands, []string{"/bin/sh", "-c", fmt.Sprintf("echo 'ssh root@localhost -p %d (password: %s)'", c.sshPort, password)})
+	commands = append(commands, []string{"/bin/sh", "-c", "/usr/sbin/sshd -D"})
 
 	for _, cmd := range commands {
 		if err := c.exec(cmd); err != nil {

@@ -114,7 +114,16 @@ func buildProject10(wg *sync.WaitGroup, f *fabricate.Fabricate, p *fabricate.Pro
 		Extensions:               getExtensions(p.Extensions),
 	}
 
-	defer c.Shutdown()
+	if args.KeepRunning {
+		defer func() {
+			password := "password"
+			fmt.Printf("%s INFO [%s] - Connect to container: root@localhost -p %d (password: %s)\n", c.GetElapsedTimef(), p.Name, c.SshPort, password)
+			fmt.Printf("%s INFO [%s] - Terminate container: docker rm -f %s\n", c.GetElapsedTimef(), p.Name, c.GetId())
+			go c.StartSshServer(password)
+		}()
+	} else {
+		defer c.Shutdown()
+	}
 
 	if err := c.Create(args); err != nil {
 		errCh <- err
@@ -170,6 +179,7 @@ func main() {
 	flag.BoolVar(&args.IgnoreSystemUpdate, "ignore-system-update", false, "Ignore system update.")
 	flag.BoolVar(&args.IgnoreSystemUpgrade, "ignore-system-upgrade", false, "Ignore system upgrade.")
 	flag.BoolVar(&args.NoCachedImage, "no-cached-image", false, "Do not use cached Docker image.")
+	flag.BoolVar(&args.KeepRunning, "keep-running", false, "Enable SSH server in container and let it run for specified seconds.")
 
 	/*
 		var steps fabricate.StringArray
